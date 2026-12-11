@@ -1,4 +1,4 @@
-# DriveTrainMEcanum
+# DriveTrainMecanum
 
 FTC robot-control source code for a mecanum-drive robot. The project is organised into reusable subsystems, OpModes, and a central hardware/tuning configuration.
 
