@@ -175,10 +175,26 @@ public class GRoboTeleOp extends LinearOpMode {
             else if (intakeOut) robot.intake.out();
             else                robot.intake.stop();
 
-            // Box
-            if      (boxUp)   robot.box.forward();
-            else if (boxDown) robot.box.reverse();
-            else              robot.box.stop();
+            // Box: θέσεις με πάτημα (0 = κάτω, 1 = 35 cm, 2 = 57 cm)
+            if (boxPreset >= 0 && boxPreset != lastBoxPreset) {
+                robot.box.goToPreset(boxPreset);
+                boxManual = false;
+            }
+            lastBoxPreset = boxPreset;
+
+            // Box: χειροκίνητα με κράτημα (μόνο στο gamepad 2)
+            if (!SINGLE_GAMEPAD) {
+                if (gamepad2.left_bumper) {
+                    robot.box.raise();
+                    boxManual = true;
+                } else if (gamepad2.right_bumper) {
+                    robot.box.lower();
+                    boxManual = true;
+                } else if (boxManual) {
+                    robot.box.stop();
+                    boxManual = false;
+                }
+            }
 
             // Flywheels: εναλλαγή ON/OFF μόνο τη στιγμή του πατήματος
             if (toggleNectar && !lastNectar) robot.nectar.toggle();
