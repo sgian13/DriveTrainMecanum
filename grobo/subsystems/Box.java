@@ -1,4 +1,3 @@
-java
 package org.firstinspires.ftc.teamcode.grobo.subsystems;
 
 import static org.firstinspires.ftc.teamcode.grobo.RobotConfig.*;
@@ -28,7 +27,7 @@ public class Box {
         motor = opMode.hardwareMap.tryGet(DcMotor.class, M_BOX);
         if (motor == null) return;
         motor.setDirection(BOX_REVERSED ? DcMotorSimple.Direction.REVERSE
-                                        : DcMotorSimple.Direction.FORWARD);
+                : DcMotorSimple.Direction.FORWARD);
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
