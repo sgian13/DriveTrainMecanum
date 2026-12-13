@@ -152,15 +152,28 @@ public class GRoboTeleOp extends LinearOpMode {
             }
 
             // Οι υπόλοιπες εντολές από το σωστό χειριστήριο
-            boolean boxUp, boxDown, toggleNectar, togglePollen, fireNectar, firePollen;
+            boolean toggleNectar, togglePollen, fireNectar, firePollen;
+            int boxPreset = -1;                  // 0/1/2 = θέση box, -1 = καμία
             if (SINGLE_GAMEPAD) {
-                boxUp        = gamepad1.dpad_up;
-                boxDown      = gamepad1.dpad_down;
+                if (gamepad1.dpad_down)  boxPreset = 0;   // κάτω
+                if (gamepad1.dpad_right 
+                ight) boxPreset = 1;   // 35 cm
+                if (gamepad1.dpad_up)    boxPreset = 2;   // 57 cm
                 toggleNectar = gamepad1.y;
                 togglePollen = gamepad1.x;
-                boolean rt   = gamepad1.right_trigger > 0.5;   // βολή από όποιο flywheel είναι αναμμένο
+                boolean rt   = gamepad1.right_trigger > 0.5;
                 fireNectar   = rt && robot.nectar.isRunning();
                 firePollen   = rt && robot.pollen.isRunning();
+            } else {
+                if (gamepad2.dpad_down)  boxPreset = 0;   // κάτω
+                if (gamepad2.dpad_right) boxPreset = 1;   // 35 cm
+                if (gamepad2.dpad_up)    boxPreset = 2;   // 57 cm
+                toggleNectar = gamepad2.y;
+                togglePollen = gamepad2.x;
+                fireNectar   = false;
+                firePollen   = false;
+            }
+```
             } else {
                 boxUp        = gamepad2.dpad_up;
                 boxDown      = gamepad2.dpad_down;
