@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.grobo.opmodes;
 
+import static org.firstinspires.ftc.teamcode.grobo.RobotConfig.INTAKE_SERVO_ACTIVE_DEG;
+import static org.firstinspires.ftc.teamcode.grobo.RobotConfig.INTAKE_SERVO_REST_DEG;
+import static org.firstinspires.ftc.teamcode.grobo.RobotConfig.INTAKE_SERVO_START_DEG;
 import static org.firstinspires.ftc.teamcode.grobo.RobotConfig.SINGLE_GAMEPAD;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -19,7 +22,7 @@ import org.firstinspires.ftc.teamcode.grobo.subsystems.Drive;
  *
  * Τα RPM των flywheels εμφανίζονται ΣΥΝΕΧΩΣ στην κορυφή της οθόνης
  * (και στο INIT και στο RUN), ακόμα κι όταν τα flywheels είναι σβηστά.
-
+ *
  * ===== ΕΝΑ ΧΕΙΡΙΣΤΗΡΙΟ (SINGLE_GAMEPAD = true): όλα τα υπόλοιπα στο gamepad 1 =====
  *   Αριστερό stick  κίνηση
  *   Δεξί stick      στροφή
@@ -29,7 +32,7 @@ import org.firstinspires.ftc.teamcode.grobo.subsystems.Drive;
  *   B / A           intake μέσα / έξω (ON/OFF με πάτημα)
  *   Y               flywheel NECTAR ON/OFF
  *   X               flywheel POLLEN ON/OFF
- *   DPAD ↑ / ↓      box
+ *   DPAD ↓ / → / ↑  box θέση 0 (κάτω) / 1 (35 cm) / 2 (57 cm)
  *   Σειρά βολής: Y (ή X) -> "target found" -> κράτα RB -> "shoot" -> RT
  *   (το servo intake ΔΕΝ έχει κουμπί σε αυτή τη λειτουργία)
  *
@@ -45,7 +48,9 @@ import org.firstinspires.ftc.teamcode.grobo.subsystems.Drive;
  *   Y               servo intake OFF (ηρεμία)
  *
  * GAMEPAD 2 - ΧΕΙΡΙΣΤΗΣ ΜΗΧΑΝΙΣΜΩΝ
- *   DPAD ↑ / ↓      box
+ *   DPAD ↓ / → / ↑  box θέση 0 (κάτω) / 1 (35 cm) / 2 (57 cm)
+ *   LB (κράτα)      box χειροκίνητα πάνω
+ *   RB (κράτα)      box χειροκίνητα κάτω
  *   B  (κράτα)      servo shooter NECTAR (σπρώχνει)
  *   A  (κράτα)      servo shooter POLLEN (σπρώχνει)
  *   LT (κράτα)      flower NECTAR
@@ -55,6 +60,10 @@ import org.firstinspires.ftc.teamcode.grobo.subsystems.Drive;
  */
 @TeleOp(name = "GRoboFTC - TeleOp", group = "GRoboFTC")
 public class GRoboTeleOp extends LinearOpMode {
+
+    // Τρέχουσες εντολές servo intake (μοίρες) - εμφανίζονται ΣΥΝΕΧΩΣ στην οθόνη.
+    // Ενημερώνονται κάθε φορά που αλλάζει θέση (INIT/X/Y), όχι από το servo.getPosition().
+    private double intakeServoDeg = INTAKE_SERVO_START_DEG;
 
     @Override
     public void runOpMode() {
@@ -69,6 +78,8 @@ public class GRoboTeleOp extends LinearOpMode {
             // RPM συνεχώς, και στο INIT
             telemetry.addData("RPM NECTAR", "%.0f", robot.nectar.currentRpm());
             telemetry.addData("RPM POLLEN", "%.0f", robot.pollen.currentRpm());
+            telemetry.addData("Intake servo", "%.0f° (ενεργό %.0f° / ηρεμία %.0f°)",
+                    intakeServoDeg, INTAKE_SERVO_ACTIVE_DEG, INTAKE_SERVO_REST_DEG);
             telemetry.addLine("");
 
             telemetry.addData("Συμμαχία", robot.vision.isRed() ? "ΚΟΚΚΙΝΗ" : "ΜΠΛΕ");
@@ -90,7 +101,9 @@ public class GRoboTeleOp extends LinearOpMode {
         boolean lastIntakeB = false, lastIntakeA = false;   // για εναλλαγή ON/OFF του intake
         int intakeState = 0;                                // 0 = OFF, 1 = ΜΕΣΑ, -1 = ΕΞΩ
         boolean lastServoX = false, lastServoY = false;     // για ON/OFF του servo intake
-        boolean intakeServoOn = false;                      // κατάσταση servo intake
+        boolean intakeServoOn = true;                       // κατάσταση servo intake (ξεκινά ενεργό, 90°)
+        robot.intake.setServoDeg(INTAKE_SERVO_START_DEG);   // στην αρχή του προγράμματος -> 90° (INTAKE_SERVO_START_DEG)
+        intakeServoDeg = INTAKE_SERVO_START_DEG;            // εμφάνιση στην οθόνη: θέση εκκίνησης
         boolean targetSpoken = false, aimSpoken = false;
         ElapsedTime sinceTarget = new ElapsedTime();
         int lastBoxPreset = -1;          // για να αλλάζει θέση μόνο στο πάτημα
@@ -102,6 +115,8 @@ public class GRoboTeleOp extends LinearOpMode {
             // ----- RPM: πάντα στην κορυφή της οθόνης -----
             telemetry.addData("RPM NECTAR", "%.0f / %.0f", robot.nectar.currentRpm(), robot.nectar.targetRpm());
             telemetry.addData("RPM POLLEN", "%.0f / %.0f", robot.pollen.currentRpm(), robot.pollen.targetRpm());
+            telemetry.addData("Intake servo", "%.0f° (ενεργό %.0f° / ηρεμία %.0f°)",
+                    intakeServoDeg, INTAKE_SERVO_ACTIVE_DEG, INTAKE_SERVO_REST_DEG);
             telemetry.addLine("");
 
             // ----- Φωνή: «target found» μία φορά όταν βλέπει CELL ΚΑΙ είναι αναμμένο flywheel -----
@@ -145,8 +160,16 @@ public class GRoboTeleOp extends LinearOpMode {
             if (!SINGLE_GAMEPAD) {
                 boolean btnX = gamepad1.x;
                 boolean btnY = gamepad1.y;
-                if (btnX && !lastServoX) { intakeServoOn = true;  robot.intake.servoActive(); }
-                if (btnY && !lastServoY) { intakeServoOn = false; robot.intake.servoRest(); }
+                if (btnX && !lastServoX) {
+                    intakeServoOn = true;
+                    robot.intake.servoActive();
+                    intakeServoDeg = INTAKE_SERVO_ACTIVE_DEG;   // ενημέρωση εμφάνισης
+                }
+                if (btnY && !lastServoY) {
+                    intakeServoOn = false;
+                    robot.intake.servoRest();
+                    intakeServoDeg = INTAKE_SERVO_REST_DEG;     // ενημέρωση εμφάνισης
+                }
                 lastServoX = btnX;
                 lastServoY = btnY;
             }
@@ -156,8 +179,7 @@ public class GRoboTeleOp extends LinearOpMode {
             int boxPreset = -1;                  // 0/1/2 = θέση box, -1 = καμία
             if (SINGLE_GAMEPAD) {
                 if (gamepad1.dpad_down)  boxPreset = 0;   // κάτω
-                if (gamepad1.dpad_right 
-                ight) boxPreset = 1;   // 35 cm
+                if (gamepad1.dpad_right) boxPreset = 1;   // 35 cm
                 if (gamepad1.dpad_up)    boxPreset = 2;   // 57 cm
                 toggleNectar = gamepad1.y;
                 togglePollen = gamepad1.x;
@@ -170,15 +192,6 @@ public class GRoboTeleOp extends LinearOpMode {
                 if (gamepad2.dpad_up)    boxPreset = 2;   // 57 cm
                 toggleNectar = gamepad2.y;
                 togglePollen = gamepad2.x;
-                fireNectar   = false;
-                firePollen   = false;
-            }
-```
-            } else {
-                boxUp        = gamepad2.dpad_up;
-                boxDown      = gamepad2.dpad_down;
-                toggleNectar = gamepad2.y;
-                togglePollen = gamepad2.x;
                 fireNectar   = false;   // η βολή στο gamepad 2 γίνεται χειροκίνητα (B/A servo, LT/RT flower)
                 firePollen   = false;
             }
@@ -188,7 +201,7 @@ public class GRoboTeleOp extends LinearOpMode {
             else if (intakeOut) robot.intake.out();
             else                robot.intake.stop();
 
-            // Box: θέσεις με πάτημα (0 = κάτω, 1 = 35 cm, 2 = 57 cm)
+            // Box: θέσεις με πάτημα (0 = κάτω, 1 = 35 cm) / 2 (57 cm))
             if (boxPreset >= 0 && boxPreset != lastBoxPreset) {
                 robot.box.goToPreset(boxPreset);
                 boxManual = false;
@@ -219,7 +232,7 @@ public class GRoboTeleOp extends LinearOpMode {
             boolean firingNectar = robot.nectar.fire(fireNectar);
             boolean firingPollen = robot.pollen.fire(firePollen);
 
-            // ===================== ΧΕΙΡΟΚΙΝΗΤΑ SERVO (gamepad 2) =====================
+            // ===================== ΧΕΙΡΙΣΚΙΝΗΤΑ SERVO (gamepad 2) =====================
             // Μπαίνουν ΜΕΤΑ τη βολή, ώστε να υπερισχύουν όσο κρατάς το κουμπί
             boolean manualPushNectar   = gamepad2.b;                    // servo shooter NECTAR
             boolean manualPushPollen   = gamepad2.a;                    // servo shooter POLLEN
@@ -234,6 +247,7 @@ public class GRoboTeleOp extends LinearOpMode {
             // ===================== ΟΘΟΝΗ =====================
             telemetry.addData("Intake", intakeIn ? "ΜΕΣΑ" : intakeOut ? "ΕΞΩ" : "OFF");
             telemetry.addData("Servo intake", intakeServoOn ? "ON" : "OFF");
+            telemetry.addData("Box", robot.box.status());
             telemetry.addData("Χειροκίνητα (gp2)", "servoN:%s servoP:%s flowerN:%s flowerP:%s",
                     manualPushNectar ? "ON" : "-", manualPushPollen ? "ON" : "-",
                     manualFlowerNectar ? "ON" : "-", manualFlowerPollen ? "ON" : "-");
@@ -252,9 +266,9 @@ public class GRoboTeleOp extends LinearOpMode {
                     firingPollen ? " ΒΟΛΗ" : "");
             telemetry.addData("Γωνία", "%.1f°", robot.drive.heading());
             telemetry.update();
-        }
+        }   // <-- κλείνει το while (opModeIsActive())
 
         robot.stopAll();
         robot.vision.close();
-    }
-}
+    }       // <-- κλείνει το runOpMode()
+}           // <-- κλείνει η class
