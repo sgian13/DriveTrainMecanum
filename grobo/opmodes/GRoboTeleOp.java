@@ -93,6 +93,8 @@ public class GRoboTeleOp extends LinearOpMode {
         boolean intakeServoOn = false;                      // κατάσταση servo intake
         boolean targetSpoken = false, aimSpoken = false;
         ElapsedTime sinceTarget = new ElapsedTime();
+        int lastBoxPreset = -1;          // για να αλλάζει θέση μόνο στο πάτημα
+        boolean boxManual = false;       // κρατάει χειροκίνητα το box
 
         while (opModeIsActive()) {
             robot.vision.update();
