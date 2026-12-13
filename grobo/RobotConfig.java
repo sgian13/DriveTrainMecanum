@@ -85,6 +85,27 @@ public final class RobotConfig {
     public static final double TURN_TOL_DEG   = 1.0;
     public static final double TURN_TIMEOUT_S = 3;
 
+    // ===================== ΟΔΟΜΕΤΡΙΑ + ΕΠΙΣΤΡΟΦΗ ΣΕ ΘΕΣΗ (HOME) =====================
+    // Pose (x = μπροστά, y = αριστερά, θ = γωνία) από τους 4 encoders + IMU.
+    // Δουλεύει και όταν ΣΠΡΩΧΝΟΥΜΕ το ρομπότ με το χέρι: οι encoders γυρνάνε,
+    // η οδομετρία το καταλαβαίνει και ο ελεγκτής το φέρνει ΠΙΣΩ στην ίδια θέση.
+    // BACK  = αποθήκευση της τωρινής θέσης ως HOME
+    // START = κράτα (ή ON/OFF στο test) -> επιστροφή/κράτημα στο HOME
+    public static final double HOME_TOL_CM        = 0.8;    // μέσα σε αυτή την απόσταση = "έφτασε"
+    public static final double HOME_TOL_DEG       = 1.5;
+    public static final double HOME_MAX_POWER     = 0.45;
+    public static final double HOME_MIN_POWER     = 0.12;   // ξεπερνάει την τριβή ηρεμίας
+    public static final double HOME_KP_PER_CM     = 0.03;   // ισχύς ανά cm σφάλματος
+    public static final double HOME_HEADING_KP    = 0.02;   // ισχύς ανά μοίρα σφάλματος γωνίας
+    public static final double HOME_TIMEOUT_S     = 8.0;    // μόνο για την blocking goToPose/returnHome
+    // Πρόσημο πλάγιας εντολής: το Drive.drive() δέχεται strafe + = ΔΕΞΙΑ,
+    // ενώ η οδομετρία μετράει y + = ΑΡΙΣΤΕΡΑ, γι' αυτό -1.
+    // Αν στο strafe test το ρομπότ φεύγει αντίθετα από τον στόχο -> βάλε +1.
+    public static final double HOME_STRAFE_SIGN   = -1.0;
+    // Πρόσημο οδομετρίας πλάγια: σπρώξε το ρομπότ ΑΡΙΣΤΕΡΑ στο DriveTest.
+    // Το poseY πρέπει να ΑΥΞΑΝΕΤΑΙ. Αν μειώνεται -> βάλε -1.
+    public static final double STRAFE_ENC_SIGN    = 1.0;
+
     // ===================== ΚΑΜΕΡΑ =====================
     public static final boolean USE_MANUAL_EXPOSURE = true;
     public static final int     EXPOSURE_MS         = 6;
@@ -181,5 +202,5 @@ public final class RobotConfig {
     public static final double  POLLEN_FLOWER_POWER      = 1.0;
     public static final boolean POLLEN_FLOWER_REVERSED   = false;
     public static final double  POLLEN_SERVO_REST        = 0.0;
-    public static final double  POLLEN_SERVO_PUSH        = 0.5;
+    public static final double  POLLEN_SERVO_PUSH        = 0.5; 
 }
