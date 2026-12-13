@@ -61,7 +61,7 @@ import org.firstinspires.ftc.teamcode.grobo.subsystems.Drive;
  *   X               flywheel POLLEN ON/OFF
  */
 @TeleOp(name = "GRoboFTC - TeleOp", group = "GRoboFTC")
-public class GRoboTeleOp extends LinearOpMode {
+public class GRoboTeleOp2 extends LinearOpMode {
 
     // Τρέχουσες εντολές servo intake (μοίρες) - εμφανίζονται ΣΥΝΕΧΩΣ στην οθόνη.
     // Ενημερώνονται κάθε φορά που αλλάζει θέση (INIT/X/Y), όχι από το servo.getPosition().
