@@ -4,6 +4,7 @@ import static org.firstinspires.ftc.teamcode.grobo.RobotConfig.*;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.Range;
@@ -13,6 +14,7 @@ import com.qualcomm.robotcore.util.Range;
  *   in()          μαζεύει (μόνο το μοτέρ)
  *   out()         βγάζει (μόνο το μοτέρ)
  *   stop()        σταματά το μοτέρ
+ *   currentRpm()  τρέχον RPM του ΜΟΤΕΡ (χωρίς gearbox)
  *   servoActive() / servoRest() / setServoDeg(μοίρες) / setServo(θέση)
  *                 ξεχωριστός έλεγχος του servo (το μοτέρ ΔΕΝ το κουνάει πια)
  *
@@ -21,11 +23,14 @@ import com.qualcomm.robotcore.util.Range;
  */
 public class Intake {
 
-    private final DcMotor motor;
-    private final Servo   servo;
+    private final DcMotorEx motor;
+    private final Servo     servo;
+
+    // ticks ανά στροφή του ΜΟΤΕΡ (χωρίς gearbox): 28 για goBILDA 5203/5202 και REV HD Hex
+    private static final double INTAKE_TICKS_PER_REV = 28;
 
     public Intake(LinearOpMode opMode) {
-        motor = opMode.hardwareMap.tryGet(DcMotor.class, M_INTAKE);
+        motor = opMode.hardwareMap.tryGet(DcMotorEx.class, M_INTAKE);
         if (motor != null) {
             motor.setDirection(INTAKE_REVERSED ? DcMotorSimple.Direction.REVERSE
                     : DcMotorSimple.Direction.FORWARD);
@@ -51,6 +56,12 @@ public class Intake {
 
     public void setPower(double power) {
         if (motor != null) motor.setPower(power);
+    }
+
+    /** Τρέχον RPM του μοτέρ χωρίς gearbox (αρνητικό όταν γυρίζει ΕΞΩ). */
+    public double currentRpm() {
+        if (motor == null) return 0;
+        return motor.getVelocity() * 60.0 / INTAKE_TICKS_PER_REV;   // ticks/sec -> RPM
     }
 
     // ---------------------------------------------------------------- servo
