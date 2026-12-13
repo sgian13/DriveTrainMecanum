@@ -122,9 +122,35 @@ public final class RobotConfig {
     public static final double INTAKE_SERVO_REST_DEG   = 0.0;   // ηρεμία (βάλε τη δική σου γωνία)
     public static final boolean INTAKE_SERVO_REVERSED = false; // αν πάει ανάποδα -> true
 
-    // ===================== BOX =====================
+    ===================== BOX =====================
     public static final double  BOX_POWER    = 0.5;
     public static final boolean BOX_REVERSED = false;
+
+    // --- Οι 3 θέσεις ύψους (σε εκατοστά) ---
+    // ΘΕΣΗ 0 = τέρμα κάτω, ΘΕΣΗ 1 = 35 cm, ΘΕΣΗ 2 = 57 cm.
+    // Αν το τέρμα κάτω δεν είναι 0 cm, άλλαξε μόνο το BOX_POS_CM[0].
+    public static final double[] BOX_POS_CM   = {0.0, 35.0, 57.0};
+    public static final String[] BOX_POS_NAME = {"ΚΑΤΩ", "ΜΕΣΗ", "ΠΑΝΩ"};
+
+    // --- Μετατροπή encoder -> εκατοστά ---
+    // Ticks που δίνει ο encoder του boxMotor σε ΜΙΑ περιστροφή του άξονα:
+    // goBILDA 5202: 5.2:1 = 142.5 | 13.7:1 = 384.5 | 19.2:1 = 537.7
+    // goBILDA 5203: 26.9:1 = 751.8 | 50.9:1 = 1425.1
+    public static final double BOX_TICKS_PER_REV = 384.5;
+    public static final double BOX_GEAR_RATIO    = 1.0;
+    // Διάμετρος (cm) του τυμπάνου/τροχαλίας που τυλίγει τον ιμάντα ή το σκοινί.
+    public static final double BOX_DRUM_DIAMETER_CM = 4.0;
+    // Διόρθωση μετά από μέτρηση με χάρακα (το βγάζει το "GRoboFTCTest - Box").
+    public static final double BOX_CALIBRATION = 1.0;
+    public static final double BOX_TICKS_PER_CM =
+            BOX_TICKS_PER_REV * BOX_GEAR_RATIO / (Math.PI * BOX_DRUM_DIAMETER_CM) * BOX_CALIBRATION;
+
+    // 1 = τα ticks ΑΥΞΑΝΟΝΤΑΙ όταν ο box ανεβαίνει, -1 = μειώνονται.
+    public static final int BOX_UP_SIGN = 1;
+    // Ύψος στο οποίο μηδενίζεται ο encoder στο INIT (συνήθως τέρμα κάτω = 0).
+    public static final double BOX_HOME_CM = 0.0;
+    // Απόσταση (cm) μέσα στην οποία θεωρείται ότι έφτασε στη θέση.
+    public static final double BOX_TOL_CM = 0.8;
 
     // ===================== SHOOTERS (κοινά) =====================
     public static final double  FLYWHEEL_TICKS_PER_REV = 75.6  ;   // 28 χωρις και 28*2.7 (αναλογια γραναζιων)
