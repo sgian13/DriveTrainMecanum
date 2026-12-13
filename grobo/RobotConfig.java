@@ -59,7 +59,7 @@ public final class RobotConfig {
     // ===================== ΧΕΙΡΟΚΙΝΗΤΗ ΟΔΗΓΗΣΗ =====================
     public static final double STICK_DEADZONE = 0.08;
     // Αργή κίνηση ακρίβειας (κράτα LB στο gamepad 1): ποσοστό της κανονικής ισχύος
-    public static final double SLOW_DRIVE = 0.35;   // κίνηση μπρος-πίσω / πλάγια
+    public static final double SLOW_DRIVE = 0.30;   // κίνηση μπρος-πίσω / πλάγια
     public static final double SLOW_TURN  = 0.30;   // στροφή
     // true = ΕΝΑ χειριστήριο: όλα στο gamepad 1 (RT βολή, LT/A intake, Y/B flywheels, DPAD box)
     // false = δύο χειριστήρια: μηχανισμοί στο gamepad 2 (όπως πριν)
@@ -114,22 +114,28 @@ public final class RobotConfig {
     // ===================== INTAKE =====================
     public static final double  INTAKE_POWER         = 0.8;   // μάζεμα
     public static final double  INTAKE_REVERSE_POWER = 0.4;   // ανάποδο
-    public static final boolean INTAKE_REVERSED      = true;
+    public static final boolean INTAKE_REVERSED      = false;
 
     // Servo του intake (θέσης, 0..1) - βρείτε τις σωστές τιμές με δοκιμές
-    public static final double INTAKE_SERVO_RANGE_DEG  = 180.0; // πλήρες εύρος του servo (δες το datasheet)
-    public static final double INTAKE_SERVO_ACTIVE_DEG = 90.0;  // κατεβασμένο (βάλε τη δική σου γωνία)
-    public static final double INTAKE_SERVO_REST_DEG   = 0.0;   // ηρεμία (βάλε τη δική σου γωνία)
-    public static final boolean INTAKE_SERVO_REVERSED = false; // αν πάει ανάποδα -> true
+    public static final double INTAKE_SERVO_RANGE_DEG  = 270.0;  // REV Smart Servo
+    // ΔΙΟΡΘΩΣΗ Y/B: και οι δύο θέσεις μετακινήθηκαν προς τα μεγαλύτερες μοίρες.
+    // - Το B (κάτω/μπροστά) σταματούσε νωρίς στις 240° -> 258° -> τώρα 268° (+10° ακόμα).
+    // - Το Y (πάνω/πίσω) πήγαινε πολύ πίσω στις 90° -> τώρα 112°.
+    // START και REST πρέπει να μένουν ΙΔΙΑ, αλλιώς το servo θα πηδάει στο init.
+    // Αν χρειάζεται ακόμα ρύθμιση, αλλάξτε ΜΟΝΟ τη μία θέση κάθε φορά, κατά 5-10°.
+    public static final double INTAKE_SERVO_ACTIVE_DEG = 270.0;  // B: κατεβαίνει στις 268° (ήταν 240°)
+    public static final double INTAKE_SERVO_START_DEG  = 105.0;   // εκκίνηση: πάνω (ήταν 90°)
+    public static final double INTAKE_SERVO_REST_DEG   = 105.0;   // Y: γυρίζει πάνω (ήταν 90°)
+    public static final boolean INTAKE_SERVO_REVERSED  = false;
 
-    ===================== BOX =====================
+    // ===================== BOX =====================
     public static final double  BOX_POWER    = 0.5;
     public static final boolean BOX_REVERSED = false;
 
     // --- Οι 3 θέσεις ύψους (σε εκατοστά) ---
     // ΘΕΣΗ 0 = τέρμα κάτω, ΘΕΣΗ 1 = 35 cm, ΘΕΣΗ 2 = 57 cm.
     // Αν το τέρμα κάτω δεν είναι 0 cm, άλλαξε μόνο το BOX_POS_CM[0].
-    public static final double[] BOX_POS_CM   = {0.0, 35.0, 57.0};
+    public static final double[] BOX_POS_CM   = {0.0, 35.0, 66.5};
     public static final String[] BOX_POS_NAME = {"ΚΑΤΩ", "ΜΕΣΗ", "ΠΑΝΩ"};
 
     // --- Μετατροπή encoder -> εκατοστά ---
