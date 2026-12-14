@@ -27,6 +27,8 @@ import org.firstinspires.ftc.teamcode.grobo.subsystems.Drive;
  *   Αριστερό stick  κίνηση
  *   Δεξί stick      στροφή
  *   LB (κράτα)      αργή κίνηση ακρίβειας
+ *   BACK (πάτα)     αποθήκευση τωρινής θέσης ως HOME
+ *   START (κράτα)   επιστροφή + κράτημα στο HOME (ίδια θέση, ακόμα κι αν σπρωχτεί)
  *   RB (κράτα)      σημάδεμα στο CELL
  *   RT (κράτα)      βολή από όποιο flywheel είναι αναμμένο
  *   B / A           intake μέσα / έξω (ON/OFF με πάτημα)
@@ -108,9 +110,12 @@ public class GRoboTeleOp extends LinearOpMode {
         ElapsedTime sinceTarget = new ElapsedTime();
         int lastBoxPreset = -1;          // για να αλλάζει θέση μόνο στο πάτημα
         boolean boxManual = false;       // κρατάει χειροκίνητα το box
+        robot.drive.setHomeToCurrent();   // η θέση εκκίνησης = αρχικό HOME
+        boolean lastStartBtn = false;
 
         while (opModeIsActive()) {
             robot.vision.update();
+            robot.drive.updatePose();   // οδομετρία: μετράει ΚΑΙ όταν σπρώχνουμε το ρομπότ
 
             // ----- RPM: πάντα στην κορυφή της οθόνης -----
             telemetry.addData("RPM NECTAR", "%.0f / %.0f", robot.nectar.currentRpm(), robot.nectar.targetRpm());
@@ -128,8 +133,15 @@ public class GRoboTeleOp extends LinearOpMode {
                 targetSpoken = false;   // το ξαναλέει μόνο αν χαθεί (ή σβήσει το flywheel) για >1 δευτ.
             }
 
-            // ===================== GAMEPAD 1: οδήγηση / σημάδεμα =====================
-            if (gamepad1.right_bumper) {
+            // ===================== GAMEPAD 1: οδήγηση / σημάδεμα / HOME =====================
+            if (gamepad1.back) robot.drive.setHomeToCurrent();   // BACK = νέα HOME εδώ
+            boolean startHeld = gamepad1.start;
+            boolean homeArrived = false;
+            if (startHeld) {
+                robot.aim.reset();
+                homeArrived = robot.drive.stepHome();   // επιστροφή/κράτημα στην ΙΔΙΑ θέση
+                if (!lastStartBtn && homeArrived) gamepad1.rumble(200);
+            } else if (gamepad1.right_bumper) {
                 boolean aimed = robot.aim.step(Drive.deadzone(gamepad1.left_stick_x));
                 if (aimed && !wasAimed) gamepad1.rumble(300);
                 if (aimed && !aimSpoken) { telemetry.speak("shoot"); aimSpoken = true; }
@@ -141,6 +153,9 @@ public class GRoboTeleOp extends LinearOpMode {
                 wasAimed = false;
                 aimSpoken = false;
             }
+            lastStartBtn = startHeld;
+            if (startHeld) telemetry.addLine(homeArrived ? ">>> HOME <<<" : "ΕΠΙΣΤΡΟΦΗ ΣΤΟ HOME...");
+            telemetry.addData("HOME απόσταση", "%.1f cm", robot.drive.homeDistCm());
             telemetry.addData("Ακρίβεια (LB)", gamepad1.left_bumper ? "ON - αργά" : "OFF");
 
             // ===================== ΜΗΧΑΝΙΣΜΟΙ =====================
