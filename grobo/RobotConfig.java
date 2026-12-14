@@ -9,9 +9,9 @@ import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
  * Αν αλλάξει κάτι στο ρομπότ (όνομα μοτέρ, ρόδες, θέση Hub, ρυθμίσεις),
  * το αλλάζετε ΕΔΩ και ισχύει σε όλα τα προγράμματα.
  */
-public final class RobotConfig2 {
+public final class RobotConfig {
 
-    private RobotConfig2() {}   // δεν φτιάχνουμε αντικείμενα, μόνο σταθερές
+    private RobotConfig() {}   // δεν φτιάχνουμε αντικείμενα, μόνο σταθερές
 
     // ===================== ΟΝΟΜΑΤΑ ΣΤΟ CONFIGURATION (Driver Station) =====================
     // Σασί
@@ -105,6 +105,9 @@ public final class RobotConfig2 {
     // Πρόσημο οδομετρίας πλάγια: σπρώξε το ρομπότ ΑΡΙΣΤΕΡΑ στο DriveTest.
     // Το poseY πρέπει να ΑΥΞΑΝΕΤΑΙ. Αν μειώνεται -> βάλε -1.
     public static final double STRAFE_ENC_SIGN    = 1.0;
+    // Κλίμακα πλάγιας οδομετρίας: τα mecanum διανύουν λιγότερα cm πλάγια απ' όσα δείχνουν οι encoders.
+    // Σπρώξε το ρομπότ 50 cm ΑΡΙΣΤΕΡΑ: αν το yCm δείχνει 60 -> βάλε 50/60 = 0.83. Αρχικά 1.0.
+    public static final double STRAFE_CM_SCALE    = 1.0;
 
     // ===================== ΚΑΜΕΡΑ =====================
     public static final boolean USE_MANUAL_EXPOSURE = true;
