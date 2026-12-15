@@ -57,6 +57,10 @@ public class Drive {
     private boolean hasHome = false;
     private double homeX = 0, homeY = 0, homeDeg = 0;
 
+    // ----- κράτηση κατεύθυνσης στην χειροκίνητη οδήγηση (για strafe χωρίς να στρίβει) -----
+    private boolean manualHold = false;
+    private double manualHoldDeg = 0;
+
     public Drive(LinearOpMode opMode) {
         this.opMode = opMode;
 
@@ -90,14 +94,33 @@ public class Drive {
 
     /** Αριστερό stick = κίνηση, δεξί stick = στροφή. */
     public void driveManual(Gamepad g) {
-        drive(deadzone(g.left_stick_x), deadzone(-g.left_stick_y), deadzone(g.right_stick_x));
+        driveManual(g, false);
     }
 
-    /** Όπως driveManual, αλλά με slow = true κινείται αργά για ακρίβεια. */
+    /**
+     * Όπως driveManual, αλλά με slow = true κινείται αργά για ακρίβεια.
+     * Με MANUAL_HEADING_HOLD = true: όταν ο οδηγός κινείται (π.χ. ΠΛΑΓΙΑ) χωρίς να αγγίζει
+     * το δεξί stick, το γυροσκόπιο κρατάει την κατεύθυνση σταθερή — το strafe δεν «στρίβει»
+     * από μόνο του λόγω τριβής/ρολερών. Μόλις δώσει στροφή, το turn περνάει κανονικά.
+     * (Η θέση x/y συνεχίζει να μετριέται από τους encoders με updatePose() σε κάθε κύκλο.)
+     */
     public void driveManual(Gamepad g, boolean slow) {
         double move = slow ? SLOW_DRIVE : 1.0;
         double turn = slow ? SLOW_TURN  : 1.0;
-        drive(deadzone(g.left_stick_x) * move, deadzone(-g.left_stick_y) * move, deadzone(g.right_stick_x) * turn);
+        double strafe  = deadzone(g.left_stick_x) * move;
+        double forward = deadzone(-g.left_stick_y) * move;
+        double turnStick = deadzone(g.right_stick_x) * turn;
+
+        if (!MANUAL_HEADING_HOLD || turnStick != 0 || (strafe == 0 && forward == 0)) {
+            manualHold = false;
+            drive(strafe, forward, turnStick);
+            return;
+        }
+        double h = heading();
+        if (!manualHold) { manualHold = true; manualHoldDeg = h; }
+        double err = angleDiff(manualHoldDeg, h);   // + = πρέπει να στρίψει αριστερά
+        double corr = clip(-HEADING_SIGN * MANUAL_HEADING_KP * err, MANUAL_HEADING_MAX);
+        drive(strafe, forward, corr);
     }
 
     // ---------------------------------------------------------------- αισθητήρες
