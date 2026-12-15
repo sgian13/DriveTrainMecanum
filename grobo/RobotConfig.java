@@ -25,6 +25,7 @@ public final class RobotConfig {
     public static final String M_BOX             = "boxMotor";         // Box
     public static final String M_FLYWHEEL_NECTAR = "ShooterNectar";  // Shooter Nectar
     public static final String M_FLYWHEEL_POLLEN = "ShooterPollen";  // Shooter Pollen
+    public static final String M_TURRET          = "turretMotor";    // Περιστροφή turret (μοτέρ με encoder)
 
     // Servo (θέσης)
     public static final String S_FLOWER_NECTAR   = "ServoFlowerNectar";  // Flower Nectar
@@ -32,6 +33,7 @@ public final class RobotConfig {
     public static final String S_NECTAR    = "ServoShooterNectar";  // Servo Shooter Nectar
     public static final String S_POLLEN    = "ServoShooterPollen";  // Servo Shooter Pollen
     public static final String S_INTAKE    = "ServoIntake";         // Servo Intake
+    public static final String S_TURRET    = "turretServo";         // Περιστροφή turret (αν γίνει με servo)
 
     // Αισθητήρες
     public static final String WEBCAM   = "Webcam 1";
@@ -55,6 +57,12 @@ public final class RobotConfig {
 
     // Πρόσημο encoder: FL, FR, BL, BR. Σπρώχνοντας μπροστά πρέπει όλοι να ΑΥΞΑΝΟΝΤΑΙ.
     public static final int[] ENC_SIGN = {1, -1, 1, -1};
+
+    // Κράτηση κατεύθυνσης στην χειροκίνητη οδήγηση: όταν κινείς (π.χ. ΠΛΑΓΙΑ) χωρίς δεξί stick,
+    // το γυροσκόπιο κρατάει σταθερή την κατεύθυνση ώστε το strafe να μην στρίβει μόνο του.
+    public static final boolean MANUAL_HEADING_HOLD = true;
+    public static final double  MANUAL_HEADING_KP   = 0.02;
+    public static final double  MANUAL_HEADING_MAX  = 0.25;
 
     // ===================== ΧΕΙΡΟΚΙΝΗΤΗ ΟΔΗΓΗΣΗ =====================
     public static final double STICK_DEADZONE = 0.08;
@@ -205,5 +213,79 @@ public final class RobotConfig {
     public static final double  POLLEN_FLOWER_POWER      = 1.0;
     public static final boolean POLLEN_FLOWER_REVERSED   = false;
     public static final double  POLLEN_SERVO_REST        = 0.0;
-    public static final double  POLLEN_SERVO_PUSH        = 0.5; 
+    public static final double  POLLEN_SERVO_PUSH        = 0.5;
+
+    // ===================== TURRET (περιστρεφόμενο shooter) =====================
+    // Το turret κοιτάει ΣΥΝΕΧΕΙΑ το HIVE (scorable CELL της συμμαχίας μας):
+    //   - η κάμερα δίνει τη διεύθυνση του HIVE ως προς το ρομπότ,
+    //   - το γυροσκόπιο (IMU) κρατάει τη διεύθυνση αυτή στον κόσμο όταν στρίβει το ρομπότ.
+    //
+    // ΔΥΟ ΕΠΙΛΟΓΕΣ HARDWARE (διάλεξε ΜΙΑ):
+    //   A) ΜΟΤΕΡ με encoder: TURRET_USE_SERVO = false, όνομα M_TURRET = "turretMotor"
+    //      -> κλειστός έλεγχος θέσης με τον encoder (P + D + feed-forward).
+    //   B) SERVO θέσης:      TURRET_USE_SERVO = true,  όνομα S_TURRET = "turretServo"
+    //      -> η θέση δίνεται απευθείας (pos 0..1), το servo κρατάει μόνο του τη γωνία.
+    //      ΔΕΝ χρειάζεται encoder, ΑΛΛΑ έχει όρια διαδρομής (όχι 360° ελεύθερα).
+    // Αν λείπει από το configuration, όλα δουλεύουν κανονικά και το turret απλώς δεν κινείται.
+    public static final boolean TURRET_USE_SERVO = false;
+
+    // ---------- A) ΜΟΤΕΡ (TURRET_USE_SERVO = false) ----------
+    // +1 = θετική ισχύς γυρνάει το turret ΑΡΙΣΤΕΡΑ (CCW, όπως το heading).
+    // Αν γυρνάει ανάποδα -> -1. (Αλλάζει ΚΑΙ το πρόσημο του encoder μαζί.)
+    public static final int TURRET_DIRECTION = 1;
+
+    // Πόσα ticks encoder = ΜΙΑ ΠΛΗΡΗΣ περιστροφή (360°) ΤΟΥ TURRET:
+    //   (ticks/στροφή μοτέρ) × (σχέση γραναζιών/δακτυλίου).
+    // goBILDA 5203: 5.2:1=142.5 | 13.7:1=384.5 | 19.2:1=537.7 | 26.9:1=751.8 | 50.9:1=1425.1
+    // goBILDA 5202: 5.2:1=142.5 | 13.7:1=384.5 | 19.2:1=537.7
+    // ΠΑΡΑΔΕΙΓΜΑ: 19.2:1 μοτέρ (537.7) με δακτύλιο 3:1 -> 537.7 × 3 = 1613.1
+    // ΠΡΟΣΩΡΙΝΗ ΤΙΜΗ (δεν έχει μπει ακόμα turret): βάλε τη σωστή πριν δοκιμάσεις!
+    public static final double TURRET_TICKS_PER_REV = 537.7;
+
+    // Γωνία turret όταν ο encoder είναι 0. Ιδανικά το shooter κοιτάει ΜΠΡΟΣΤΑ στο INIT
+    // (τότε TURRET_ZERO_OFFSET_DEG = 0). Αριστερά = +, δεξιά = -.
+    public static final double TURRET_ZERO_OFFSET_DEG = 0.0;
+
+    // true  = ελεύθερος δακτύλιος 360°: γυρνάει πάντα από τη συντομότερη πλευρά, χωρίς όρια.
+    // false = μηχανικά όρια (π.χ. καλώδια): μένει μέσα σε [TURRET_MIN_DEG, TURRET_MAX_DEG].
+    public static final boolean TURRET_CONTINUOUS = true;
+    public static final double  TURRET_MIN_DEG = -170.0;
+    public static final double  TURRET_MAX_DEG =  170.0;
+
+    // Ελεγκτής θέσης turret (μόνο για μοτέρ): P + απόσβεση + feed-forward στροφής
+    public static final double TURRET_KP        = 0.035;  // ισχύς ανά μοίρα σφάλματος
+    public static final double TURRET_KD        = 0.0010; // αφαίρεση ισχύος ανά μοίρα/δευτερόλεπτο
+    public static final double TURRET_MAX_POWER = 0.70;
+    public static final double TURRET_MIN_POWER = 0.04;   // ξεπερνάει την τριβή ηρεμίας
+    public static final double TURRET_TOL_DEG   = 1.0;    // μέσα σε αυτό = "σημαδεμένο"
+    // Feed-forward: όσο στρίβει το ρομπότ (γυροσκόπιο), το turret γυρίζει ΑΜΕΣΩΣ ανάποδα
+    // με ισχύ = -headingRate / TURRET_MAX_SPEED_DPS. Έτσι δεν περιμένει να μεγαλώσει το σφάλμα.
+    // TURRET_MAX_SPEED_DPS = πόσες μοίρες/δευτ. γυρνάει ΤΟ TURRET με πλήρη ισχύ (1.0).
+    public static final double TURRET_MAX_SPEED_DPS = 300.0;  // ΠΡΟΣΩΡΙΝΟ - ρύθμισέ το
+    public static final double TURRET_TURN_FF       = 1.0;    // 0 = χωρίς feed-forward, 1 = πλήρες
+
+    // ---------- B) SERVO ΘΕΣΗΣ (TURRET_USE_SERVO = true) ----------
+    // Το servo παίρνει θέση 0..1 που αντιστοιχεί σε γωνία μέσα στο εύρος του.
+    // (Δες Turret.java: pos = TURRET_SERVO_FORWARD_POS + dir * γωνία / TURRET_SERVO_RANGE_DEG)
+    // Πόσες μοίρες καλύπτει το servo από τη θέση 0 έως τη θέση 1 (π.χ. REV Smart Servo 270,
+    // Axon MAX 300, ή όσο δείχνει το datasheet του servo σου).
+    public static final double  TURRET_SERVO_RANGE_DEG  = 270.0;
+    // Θέση servo (0..1) όπου το shooter κοιτάει ΜΠΡΟΣΤΑ (μπαίνει συνήθως 0.5).
+    // Αν δεν κοιτάει ακριβώς μπροστά στο 0.5, διόρθωσέ το εδώ.
+    public static final double  TURRET_SERVO_FORWARD_POS = 0.5;
+    // true = αντιστραμμένη φορά (θετική γωνία -> μικρότερη θέση servo). Αν γυρνάει ανάποδα -> true.
+    public static final boolean TURRET_SERVO_REVERSED   = false;
+
+    // ---------- ΚΟΙΝΑ ----------
+    // Θέση κάμερας:
+    // false = ΣΤΑΘΕΡΗ στο σασί (κοιτάει μπροστά μαζί με το ρομπότ)  <-- πιο συνηθισμένο
+    // true  = ΠΑΝΩ στο turret (γυρίζει μαζί με το shooter)
+    public static final boolean CAMERA_ON_TURRET = false;
+    // Στροφή του οπτικού άξονα της κάμερας ως προς το μπροστινό του ρομπότ (+ = αριστερά, μοίρες).
+    public static final double CAMERA_YAW_OFFSET_DEG = 0.0;
+
+    // Πόσο γρήγορα δέχεται νέες μετρήσεις από την κάμερα (0..1) και
+    // μέγιστη γωνιακή ταχύτητα ρομπότ (°/s) κατά την οποία επιτρέπεται ενημέρωση από κάμερα.
+    public static final double TURRET_VISION_ALPHA          = 0.25;
+    public static final double TURRET_UPDATE_MAX_RATE_DPS   = 45.0;
 }
