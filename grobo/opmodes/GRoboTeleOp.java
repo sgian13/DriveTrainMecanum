@@ -17,6 +17,9 @@ import org.firstinspires.ftc.teamcode.grobo.subsystems.Drive;
  *
  * INIT (gamepad1): DPAD ← ΜΠΛΕ, DPAD → ΚΟΚΚΙΝΗ
  *
+ * TURRET: κοιτάει ΣΥΝΕΧΕΙΑ το HIVE (scorable CELL της συμμαχίας μας) όσο βλέπει η κάμερα,
+ *         ανεξάρτητα από το πώς κινείται/στρίβει το ρομπότ. Δεν έχει κουμπί: δουλεύει μόνο του.
+ *
  * Φωνή Driver Hub: "target found" = βλέπει CELL με αναμμένο flywheel (πάτα RB),
  *                  "shoot"        = σημαδεμένο, έτοιμο για βολή
  *
@@ -89,6 +92,7 @@ public class GRoboTeleOp extends LinearOpMode {
             telemetry.addData("Χειριστήρια", SINGLE_GAMEPAD ? "ΕΝΑ (gamepad 1)" : "ΔΥΟ");
             telemetry.addLine("");
             telemetry.addData("Κάμερα", robot.vision.isAvailable() ? "OK" : "--");
+            telemetry.addData("Turret", robot.turret.status());
             telemetry.addData("Intake", robot.intake.isAvailable() ? "OK" : "--");
             telemetry.addData("Intake servo", robot.intake.hasServo() ? "OK" : "--");
             telemetry.addData("Box", robot.box.isAvailable() ? "OK" : "--");
@@ -116,6 +120,7 @@ public class GRoboTeleOp extends LinearOpMode {
         while (opModeIsActive()) {
             robot.vision.update();
             robot.drive.updatePose();   // οδομετρία: μετράει ΚΑΙ όταν σπρώχνουμε το ρομπότ
+            robot.turret.update();      // ΠΑΝΤΑ: το turret κοιτάει το HIVE (κάμερα + γυροσκόπιο)
 
             // ----- RPM: πάντα στην κορυφή της οθόνης -----
             telemetry.addData("RPM NECTAR", "%.0f / %.0f", robot.nectar.currentRpm(), robot.nectar.targetRpm());
@@ -280,6 +285,8 @@ public class GRoboTeleOp extends LinearOpMode {
                     robot.pollen.isReady() ? "ΕΤΟΙΜΟΣ" : "",
                     firingPollen ? " ΒΟΛΗ" : "");
             telemetry.addData("Γωνία", "%.1f°", robot.drive.heading());
+            telemetry.addData("Θέση x/y", "%.1f / %.1f cm", robot.drive.xCm(), robot.drive.yCm());
+            telemetry.addData("Turret", robot.turret.status());
             telemetry.update();
         }   // <-- κλείνει το while (opModeIsActive())
 
