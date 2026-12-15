@@ -9,6 +9,7 @@ import org.firstinspires.ftc.teamcode.grobo.subsystems.Box;
 import org.firstinspires.ftc.teamcode.grobo.subsystems.Drive;
 import org.firstinspires.ftc.teamcode.grobo.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.grobo.subsystems.Shooter;
+import org.firstinspires.ftc.teamcode.grobo.subsystems.Turret;
 import org.firstinspires.ftc.teamcode.grobo.subsystems.Vision;
 
 /*
@@ -17,9 +18,9 @@ import org.firstinspires.ftc.teamcode.grobo.subsystems.Vision;
  * Στήνει όλο το hardware μία φορά και δίνει πρόσβαση στα υποσυστήματα:
  *
  *   GRobot robot = new GRobot(this);
- *   robot.drive.driveCm(50);
+ *   robot.drive.driveManual(gamepad1);
+ *   robot.turret.update();
  *   robot.nectar.spinUp();
- *   robot.intake.in();
  *
  * Για νέα λειτουργία: φτιάχνετε κλάση στο subsystems και την προσθέτετε εδώ.
  */
@@ -32,6 +33,7 @@ public class GRobot {
     public final Box     box;
     public final Shooter nectar;
     public final Shooter pollen;
+    public final Turret  turret;
 
     public GRobot(LinearOpMode opMode) {
         drive  = new Drive(opMode);
@@ -49,6 +51,9 @@ public class GRobot {
                 M_FLYWHEEL_POLLEN, POLLEN_FLYWHEEL_REVERSED, POLLEN_RPM,
                 S_FLOWER_POLLEN,   POLLEN_FLOWER_REVERSED,   POLLEN_FLOWER_POWER,
                 S_POLLEN,          POLLEN_SERVO_REST,        POLLEN_SERVO_PUSH);
+
+        // Περιστρεφόμενο turret: κοιτάει συνέχεια το HIVE με κάμερα + γυροσκόπιο
+        turret = new Turret(opMode, drive, vision);
     }
 
     /** Σταματά όλα τα μοτέρ. */
@@ -58,5 +63,6 @@ public class GRobot {
         box.stop();
         nectar.stop();
         pollen.stop();
+        turret.stop();
     }
 }
