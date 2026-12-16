@@ -16,31 +16,11 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 /*
  * ΟΔΗΓΗΣΗ (mecanum + encoders + γυροσκόπιο)
  *
- *   drive(strafe, forward, turn)  άμεση εντολή (strafe + = δεξιά, turn + = δεξιόστροφα)
+ *   drive(strafe, forward, turn)  άμεση εντολή
  *   driveManual(gamepad1)         οδήγηση με sticks
- *   driveCm(cm)                   ευθεία μπροστά (+) / πίσω (−), κρατώντας κατεύθυνση
- *   strafeCm(cm)                  ΠΛΑΓΙΑ δεξιά (+) / αριστερά (−), κρατώντας κατεύθυνση
+ *   driveCm(cm)                   ευθεία μπροστά (+) / πίσω (−)
  *   turnToHeading(deg)            στροφή σε απόλυτη γωνία (αριστερά = +)
  *   turnDeg(deg)                  στροφή κατά τόσες μοίρες (αριστερά = +)
- *
- * ΟΔΟΜΕΤΡΙΑ + ΘΕΣΗ HOME:
- *   updatePose()                  ενημερώνει x/y από encoders (ΚΑΛΕΣΤΕ ΤΟ ΣΕ ΚΑΘΕ LOOP!)
- *   xCm() / yCm()                 θέση: x = μπροστά, y = αριστερά (cm, από την τελευταία resetPose)
- *   setHomeToCurrent()            αποθηκεύει την τωρινή θέση+γωνία ως HOME
- *   stepHome()                    ΜΗ blocking: ένα βήμα προς το HOME, επιστρέφει true αν έφτασε
- *   goHome()                      blocking: επιστροφή στο HOME (και σπρώχνοντας με το χέρι!)
- *
- * ΓΙΑΤΙ ΤΟ STRAFE ΗΤΑΝ ΠΡΟΒΛΗΜΑΤΙΚΟ (και τι διορθώθηκε εδώ):
- *   1) Δεν υπήρχε ΚΑΜΙΑ μέτρηση πλάγιας κίνησης. Το positionCm() είναι ΜΕΣΟΣ ΟΡΟΣ
- *      των 4 encoders: στο strafe οι τροχοί γυρνάνε αντίθετα ζευγάρια και ο μέσος
- *      όρος ΜΗΔΕΝΙΖΕΤΑΙ. Άρα ούτε έλεγχος απόστασης γινόταν, ούτε διόρθωση πορείας.
- *   2) Δεν υπήρχε strafeCm() με διόρθωση κατεύθυνσης (όπως έχει το driveCm με το gyro).
- *      Το πλάγιο πήγαινε "ανοιχτό" (open-loop): κάθε διαφορά ισχύος/τριβής μεταξύ
- *      μοτέρ έδινε και λίγη στροφή, που ποτέ δεν διορθωνόταν.
- *   3) Στο χειροκίνητο strafe ο οδηγός δίνει ταυτόχρονα και turn από το δεξί stick
- *      με χώσιμο λάθος, χωρίς καμία κράτηση της κατεύθυνσης από το πρόγραμμα.
- *   Τώρα: η θέση υπολογίζεται από encoders+IMU (x/y/γωνία) και ΟΛΕΣ οι αυτόματες
- *   κινήσεις (driveCm/strafeCm/goHome) διορθώνουν και απόσταση ΚΑΙ κατεύθυνση.
  */
 public class Drive {
 
@@ -49,17 +29,9 @@ public class Drive {
     private final MecanumDrive mecanum;
     private final IMU imu;
 
-    // ----- οδομετρία / home -----
-    private double poseX = 0, poseY = 0;          // cm: x μπροστά, y αριστερά
-    private final double[] lastEnc = new double[4]; // τελευταία κανονικοποιημένη ένδειξη (ticks)
-    private double lastHeading = 0;               // τελευταία γωνία για τον υπολογισμό της περιστροφής
-    private boolean poseInit = false;
-    private boolean hasHome = false;
-    private double homeX = 0, homeY = 0, homeDeg = 0;
-
-    // ----- κράτηση κατεύθυνσης στην χειροκίνητη οδήγηση (για strafe χωρίς να στρίβει) -----
-    private boolean manualHold = false;
-    private double manualHoldDeg = 0;
+    // ----- ομαλότητα χειροκίνητης οδήγησης (smooth drive) -----
+    private double smStrafe = 0, smForward = 0, smTurn = 0;
+    private final ElapsedTime manualTimer = new ElapsedTime();
 
     public Drive(LinearOpMode opMode) {
         this.opMode = opMode;
@@ -78,7 +50,7 @@ public class Drive {
         imu = opMode.hardwareMap.get(IMU.class, IMU_NAME);
         imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(HUB_LOGO, HUB_USB)));
         imu.resetYaw();
-        resetPose();
+        manualTimer.reset();
     }
 
     // ---------------------------------------------------------------- βασικά
@@ -90,6 +62,15 @@ public class Drive {
 
     public void stop() {
         mecanum.stop();
+        resetSmoothing();
+    }
+
+    /** Μηδενίζει το φίλτρο ομαλότητας (χρησιμοποιείται όταν αναλαμβάνει αυτόματη κίνηση). */
+    public void resetSmoothing() {
+        smStrafe = 0;
+        smForward = 0;
+        smTurn = 0;
+        manualTimer.reset();
     }
 
     /** Αριστερό stick = κίνηση, δεξί stick = στροφή. */
@@ -97,30 +78,24 @@ public class Drive {
         driveManual(g, false);
     }
 
-    /**
-     * Όπως driveManual, αλλά με slow = true κινείται αργά για ακρίβεια.
-     * Με MANUAL_HEADING_HOLD = true: όταν ο οδηγός κινείται (π.χ. ΠΛΑΓΙΑ) χωρίς να αγγίζει
-     * το δεξί stick, το γυροσκόπιο κρατάει την κατεύθυνση σταθερή — το strafe δεν «στρίβει»
-     * από μόνο του λόγω τριβής/ρολερών. Μόλις δώσει στροφή, το turn περνάει κανονικά.
-     * (Η θέση x/y συνεχίζει να μετριέται από τους encoders με updatePose() σε κάθε κύκλο.)
-     */
+    /** Όπως driveManual, αλλά με slow = true κινείται αργά για ακρίβεια. */
     public void driveManual(Gamepad g, boolean slow) {
+        double dt = Math.max(manualTimer.seconds(), 0.001);
+        manualTimer.reset();
         double move = slow ? SLOW_DRIVE : 1.0;
         double turn = slow ? SLOW_TURN  : 1.0;
-        double strafe  = deadzone(g.left_stick_x) * move;
-        double forward = deadzone(-g.left_stick_y) * move;
-        double turnStick = deadzone(g.right_stick_x) * turn;
 
-        if (!MANUAL_HEADING_HOLD || turnStick != 0 || (strafe == 0 && forward == 0)) {
-            manualHold = false;
-            drive(strafe, forward, turnStick);
-            return;
-        }
-        double h = heading();
-        if (!manualHold) { manualHold = true; manualHoldDeg = h; }
-        double err = angleDiff(manualHoldDeg, h);   // + = πρέπει να στρίψει αριστερά
-        double corr = clip(-HEADING_SIGN * MANUAL_HEADING_KP * err, MANUAL_HEADING_MAX);
-        drive(strafe, forward, corr);
+        // 1) καμπύλη + συνεχές deadzone: ήπια εκκίνηση κοντά στο κέντρο, χωρίς απότομο άλμα
+        double tStrafe  = stick(g.left_stick_x)  * move;
+        double tForward = stick(-g.left_stick_y) * move;
+        double tTurn    = stick(g.right_stick_x) * turn;
+
+        // 2) όριο επιτάχυνσης/επιβράδυνσης: η εντολή φτάνει ομαλά, δεν πηδάει
+        smStrafe  = slew(smStrafe,  tStrafe,  DRIVE_ACCEL_PER_S, DRIVE_DECEL_PER_S, dt);
+        smForward = slew(smForward, tForward, DRIVE_ACCEL_PER_S, DRIVE_DECEL_PER_S, dt);
+        smTurn    = slew(smTurn,    tTurn,    DRIVE_ACCEL_PER_S, DRIVE_DECEL_PER_S, dt);
+
+        drive(smStrafe, smForward, smTurn);
     }
 
     // ---------------------------------------------------------------- αισθητήρες
@@ -132,10 +107,9 @@ public class Drive {
 
     public void resetHeading() {
         imu.resetYaw();
-        lastHeading = heading();
     }
 
-    /** Μέση θέση των 4 τροχών σε εκατοστά (μόνο μπρος-πίσω! Στο strafe μηδενίζεται). */
+    /** Μέση θέση των 4 τροχών σε εκατοστά. */
     public double positionCm() {
         double sum = 0;
         for (int i = 0; i < 4; i++) sum += ENC_SIGN[i] * motors[i].getCurrentPosition();
@@ -145,167 +119,10 @@ public class Drive {
     /** Μηδενίζει τους 4 encoders. */
     public void resetEncoders() {
         for (Motor m : motors) m.resetEncoder();
-        resetPose();
     }
 
     public int encoder(int index) {
         return ENC_SIGN[index] * motors[index].getCurrentPosition();
-    }
-
-    // ---------------------------------------------------------------- οδομετρία
-
-    /** Κανονικοποιημένοι encoders (ticks που ΑΥΞΑΝΟΝΤΑΙ όταν ο τροχός γυρνάει μπροστά). */
-    private double[] normEnc() {
-        double[] e = new double[4];
-        for (int i = 0; i < 4; i++) e[i] = ENC_SIGN[i] * motors[i].getCurrentPosition();
-        return e;
-    }
-
-    /** Μηδενίζει τη θέση οδομετρίας (0,0) στην τωρινή φυσική θέση. ΔΕΝ κουνάει το ρομπότ. */
-    public void resetPose() {
-        poseX = 0;
-        poseY = 0;
-        double[] e = normEnc();
-        System.arraycopy(e, 0, lastEnc, 0, 4);
-        lastHeading = heading();
-        poseInit = true;
-    }
-
-    /**
-     * Ενημερώνει τη θέση (x,y) από τις μεταβολές των encoders από την προηγούμενη κλήση.
-     * ΚΑΛΕΣΤΕ ΤΟ ΣΕ ΚΑΘΕ LOOP, ακόμα κι όταν οδηγείτε χειροκίνητα ή σπρώχνετε το ρομπότ:
-     * αν μεσολαβήσει κίνηση χωρίς κλήση, χαθεί η αντίστοιχη μετατόπιση.
-     *   dFwd   (ticks) = μέσος όρος των 4       -> κίνηση μπροστά−πίσω
-     *   dLeft  (ticks) = (−FL +FR +BL −BR)/4  -> κίνηση αριστερά−δεξιά (ΣΤΟ STRAFE ΔΕΝ ΜΗΔΕΝΙΖΕΤΑΙ)
-     * και η περιστροφή της κίνησης γίνεται με τη γωνία του IMU.
-     */
-    public void updatePose() {
-        if (!poseInit) resetPose();
-        double[] e = normEnc();
-        double dFL = e[0] - lastEnc[0], dFR = e[1] - lastEnc[1];
-        double dBL = e[2] - lastEnc[2], dBR = e[3] - lastEnc[3];
-        System.arraycopy(e, 0, lastEnc, 0, 4);
-
-        double dFwdTicks  = (dFL + dFR + dBL + dBR) / 4.0;
-        double dLeftTicks = (-dFL + dFR + dBL - dBR) / 4.0;
-
-        double dF = dFwdTicks / TICKS_PER_CM;
-        double dL = STRAFE_ENC_SIGN * STRAFE_CM_SCALE * dLeftTicks / TICKS_PER_CM;
-
-        double h = heading();
-        double th = Math.toRadians(h);
-        poseX += dF * Math.cos(th) - dL * Math.sin(th);
-        poseY += dF * Math.sin(th) + dL * Math.cos(th);
-        lastHeading = h;
-    }
-
-    /** Θέση x (cm μπροστά από την τελευταία resetPose). Καλεί updatePose() μόνο του. */
-    public double xCm() { updatePose(); return poseX; }
-
-    /** Θέση y (cm ΑΡΙΣΤΕΡΑ από την τελευταία resetPose). Καλεί updatePose() μόνο του. */
-    public double yCm() { updatePose(); return poseY; }
-
-    /** Απόσταση (cm) από ένα σημείο της οδομετρίας. */
-    public double distToCm(double tx, double ty) {
-        updatePose();
-        return Math.hypot(tx - poseX, ty - poseY);
-    }
-
-    // ---------------------------------------------------------------- HOME
-
-    /** Αποθηκεύει την ΤΩΡΙΝΗ θέση και γωνία ως HOME (το σημείο επιστροφής). */
-    public void setHomeToCurrent() {
-        updatePose();
-        homeX = poseX;
-        homeY = poseY;
-        homeDeg = heading();
-        hasHome = true;
-    }
-
-    public boolean hasHome() { return hasHome; }
-    public double homeX()    { return homeX; }
-    public double homeY()    { return homeY; }
-    public double homeDeg()  { return homeDeg; }
-
-    /** Απόσταση (cm) από το HOME. */
-    public double homeDistCm() {
-        return hasHome ? distToCm(homeX, homeY) : Double.NaN;
-    }
-
-    /**
-     * ΕΝΑ βήμα (μη blocking) προς ένα σημείο: διορθώνει ταυτόχρονα
-     * απόσταση (μπρος/πίσω + πλάγια) ΚΑΙ γωνία. Επιστρέφει true όταν έφτασε
-     * (θέση εντός HOME_TOL_CM και γωνία εντός HOME_TOL_DEG) — τότε σταματάει.
-     * Ιδανικό για TeleOp loop: καλέστε το κάθε κύκλο όσο κρατάτε το κουμπί.
-     */
-    public boolean stepTowards(double tx, double ty, double targetDeg) {
-        updatePose();
-        double ex = tx - poseX;                 // σφάλμα στον κόσμο (cm)
-        double ey = ty - poseY;
-        double dist = Math.hypot(ex, ey);
-
-        double hRad = Math.toRadians(heading());
-        double sin = Math.sin(hRad), cos = Math.cos(hRad);
-        double errFwd  =  ex * cos + ey * sin;  // σφάλμα στον άξονα του ρομπότ: μπροστά
-        double errLeft = -ex * sin + ey * cos;  // σφάλμα στον άξονα του ρομπότ: αριστερά
-
-        double headingErr = angleDiff(targetDeg, heading());
-        boolean posOk  = dist < HOME_TOL_CM;
-        boolean angOk  = Math.abs(headingErr) < HOME_TOL_DEG;
-        if (posOk && angOk) { stop(); return true; }
-
-        double fwdCmd = 0, strafeCmd = 0;
-        if (!posOk) {
-            double mag = Math.min(HOME_MAX_POWER, HOME_MIN_POWER + HOME_KP_PER_CM * dist);
-            fwdCmd    = errFwd  / dist * mag;
-            // drive() θέλει strafe + = δεξιά, άρα το "αριστερά" μπαίνει αρνητικό
-            strafeCmd = HOME_STRAFE_SIGN * (-errLeft / dist * mag);
-        }
-        double turnCmd = angOk ? 0
-                : clip(-HEADING_SIGN * HOME_HEADING_KP * headingErr, MAX_HEADING_TURN);
-        if (!angOk && Math.abs(turnCmd) < TURN_MIN_POWER && posOk)
-            turnCmd = -HEADING_SIGN * Math.signum(headingErr) * TURN_MIN_POWER;
-
-        drive(strafeCmd, fwdCmd, turnCmd);
-        return false;
-    }
-
-    /** ΜΗ blocking βήμα επιστροφής στο HOME. true = έφτασε (σταματημένο στην θέση). */
-    public boolean stepHome() {
-        if (!hasHome) { stop(); return true; }
-        return stepTowards(homeX, homeY, homeDeg);
-    }
-
-    /** Blocking επιστροφή στο HOME: γυρνάει ξανά και ξανά διορθώνοντας μέχρι να φτάσει. */
-    public boolean goHome() {
-        if (!hasHome) return false;
-        ElapsedTime t = new ElapsedTime();
-        boolean arrived = false;
-        while (opMode.opModeIsActive() && t.seconds() < HOME_TIMEOUT_S) {
-            arrived = stepHome();
-            if (arrived) break;
-            opMode.telemetry.addData("goHome", "σφάλμα %.1f cm", homeDistCm());
-            opMode.telemetry.update();
-        }
-        stop();
-        opMode.sleep(100);
-        return arrived;
-    }
-
-    /** Blocking κίνηση σε απόλυτη θέση οδομετρίας (x,y cm + γωνία μοίρες, αριστερά = +). */
-    public boolean goToPose(double tx, double ty, double targetDeg) {
-        ElapsedTime t = new ElapsedTime();
-        boolean arrived = false;
-        while (opMode.opModeIsActive() && t.seconds() < HOME_TIMEOUT_S) {
-            arrived = stepTowards(tx, ty, targetDeg);
-            if (arrived) break;
-            opMode.telemetry.addData("goToPose", "x %.1f y %.1f -> %.1f / %.1f",
-                    poseX, poseY, tx, ty);
-            opMode.telemetry.update();
-        }
-        stop();
-        opMode.sleep(100);
-        return arrived;
     }
 
     // ---------------------------------------------------------------- αυτόματες κινήσεις
@@ -360,44 +177,6 @@ public class Drive {
         opMode.sleep(150);
     }
 
-    /**
-     * ΠΛΑΓΙΑ κίνηση: δεξιά (+) ή αριστερά (−) τόσα εκατοστά, κρατώντας την κατεύθυνση.
-     * Χρησιμοποιεί την οδομετρία (x/y) — το positionCm() ΔΕΝ δουλεύει στο strafe.
-     * Αριστερά/δεξιά εδώ είναι σε σχέση με το ΠΟΥ ΚΟΙΤΑΕΙ το ρομπότ τώρα.
-     */
-    public void strafeCm(double cm) {
-        updatePose();
-        double hRad = Math.toRadians(heading());
-        double sin = Math.sin(hRad), cos = Math.cos(hRad);
-        // δεξί διάνυσμα του ρομπότ στον κόσμο: (sin, −cos)
-        double tx = poseX + sin * cm;
-        double ty = poseY - cos * cm;
-        double keepHeading = heading();   // κρατάμε την κατεύθυνση έναρξης σε όλη τη διαδρομή
-        double startDist = Math.abs(cm);
-        ElapsedTime t = new ElapsedTime();
-        boolean arrived = false;
-        String result = "TIMEOUT: δεν έφτασε στον στόχο";
-
-        while (opMode.opModeIsActive() && t.seconds() < DRIVE_TIMEOUT_S) {
-            arrived = stepTowards(tx, ty, keepHeading);
-            if (arrived) { result = "ΕΦΤΑΣΕ"; break; }
-
-            // Ασφάλεια: μετά από 0,7 δευτ. η πλάγια θέση δεν άλλαξε σχεδόν καθόλου
-            // -> λάθος STRAFE_ENC_SIGN/HOME_STRAFE_SIGN ή encoders
-            if (t.seconds() > 0.7 && startDist - distToCm(tx, ty) < 1.0 && t.seconds() < 1.5) {
-                result = "ΣΤΟΠ: η πλάγια οδομετρία δεν μετράει σωστά (δες STRAFE_ENC_SIGN)";
-                break;
-            }
-            opMode.telemetry.addData("strafeCm", "στόχος %.1f cm, έφτασε %.1f cm",
-                    cm, startDist - distToCm(tx, ty));
-            opMode.telemetry.update();
-        }
-        stop();
-        opMode.telemetry.addData("strafeCm", result);
-        opMode.telemetry.update();
-        opMode.sleep(150);
-    }
-
     /** Στροφή σε απόλυτη γωνία (μοίρες, αριστερά = +). */
     public void turnToHeading(double targetDeg) {
         ElapsedTime t = new ElapsedTime();
@@ -423,6 +202,28 @@ public class Drive {
         return Math.abs(value) < STICK_DEADZONE ? 0 : value;
     }
 
+    /**
+     * Stick -> ισχύς με συνεχές deadzone και καμπύλη STICK_CURVE.
+     * Ακριβώς στο όριο του deadzone βγαίνει 0 (χωρίς άλμα), στο τέρμα βγαίνει ±1.
+     */
+    public static double stick(double value) {
+        double a = Math.abs(value);
+        if (a < STICK_DEADZONE) return 0;
+        double scaled = Math.min(1.0, (a - STICK_DEADZONE) / (1.0 - STICK_DEADZONE));
+        double curved = (1.0 - STICK_CURVE) * scaled + STICK_CURVE * scaled * scaled * scaled;
+        return Math.copySign(curved, value);
+    }
+
+    /** Περιορίζει πόσο γρήγορα αλλάζει μια εντολή: accel όταν μεγαλώνει, decel όταν μικραίνει. */
+    private static double slew(double current, double target, double accel, double decel, double dt) {
+        if (accel <= 0 || decel <= 0) return target;            // φίλτρο απενεργοποιημένο
+        double rate = Math.abs(target) >= Math.abs(current) ? accel : decel;
+        double maxStep = rate * dt;
+        double delta = target - current;
+        if (Math.abs(delta) <= maxStep) return target;
+        return current + Math.signum(delta) * maxStep;
+    }
+
     /** Διαφορά γωνιών, πάντα από −180 έως +180. */
     public static double angleDiff(double target, double current) {
         double d = target - current;
@@ -435,3 +236,4 @@ public class Drive {
         return Math.max(-max, Math.min(max, v));
     }
 }
+   
