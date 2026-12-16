@@ -67,6 +67,15 @@ public final class RobotConfig {
     // ===================== ΧΕΙΡΟΚΙΝΗΤΗ ΟΔΗΓΗΣΗ =====================
     public static final double STICK_DEADZONE = 0.08;
     // Αργή κίνηση ακρίβειας (κράτα LB στο gamepad 1): ποσοστό της κανονικής ισχύος
+    public static final double STICK_DEADZONE = 0.08;
+    // ΟΜΑΛΗ ΑΠΟΔΟΣΗ STICK (smooth drive):
+    // Καμπύλη: 0 = γραμμικό, 1 = τελείως κυβικό. Με 0.35 οι μικρές κινήσεις του stick
+    // γίνονται πιο ήπιες/ακριβείς και οι μεγάλες παραμένουν δυνατές.
+    public static final double STICK_CURVE = 0.35;
+    // Πόσο γρήγορα αλλάζει η ισχύς (μονάδες ανά δευτερόλεπτο, 0..1 = πλήρης ισχύς).
+    // Μεγαλύτερο = πιο άμεσο, μικρότερο = πιο "βαρύ"/ομαλό. 0 = χωρίς φίλτρο.
+    public static final double DRIVE_ACCEL_PER_S = 5.0;   // όταν σπρώχνεις το stick
+    public static final double DRIVE_DECEL_PER_S = 9.0;   // όταν το αφήνεις (πιο γρήγορο = σταματά άμεσα)
     public static final double SLOW_DRIVE = 0.30;   // κίνηση μπρος-πίσω / πλάγια
     public static final double SLOW_TURN  = 0.30;   // στροφή
     // true = ΕΝΑ χειριστήριο: όλα στο gamepad 1 (RT βολή, LT/A intake, Y/B flywheels, DPAD box)
