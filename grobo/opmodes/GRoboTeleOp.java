@@ -17,27 +17,33 @@ import org.firstinspires.ftc.teamcode.grobo.subsystems.Drive;
  *
  * INIT (gamepad1): DPAD ← ΜΠΛΕ, DPAD → ΚΟΚΚΙΝΗ
  *
- * TURRET: κοιτάει ΣΥΝΕΧΕΙΑ το HIVE (scorable CELL της συμμαχίας μας) όσο βλέπει η κάμερα,
- *         ανεξάρτητα από το πώς κινείται/στρίβει το ρομπότ. Δεν έχει κουμπί: δουλεύει μόνο του.
- *
- * Φωνή Driver Hub: "target found" = βλέπει CELL με αναμμένο flywheel (πάτα RB),
+ * Φωνή Driver Hub: "target found" = βλέπει CELL με αναμμένο flywheel,
  *                  "shoot"        = σημαδεμένο, έτοιμο για βολή
  *
  * Τα RPM των flywheels εμφανίζονται ΣΥΝΕΧΩΣ στην κορυφή της οθόνης
  * (και στο INIT και στο RUN), ακόμα κι όταν τα flywheels είναι σβηστά.
  *
+ * ===== HOME (επιστροφή στην ίδια θέση) — ΠΑΡΑΛΛΗΛΑ με την οδήγηση =====
+ *   START (πάτα)    ON/OFF κράτημα HOME. Όταν είναι ON, η οδήγηση ΔΕΝ κλείνει:
+ *                   η διόρθωση προς την αποθηκευμένη θέση + κατεύθυνση μπαίνει
+ *                   ΠΑΝΩ στην εντολή του οδηγού. Αν σε στουκάρουν, το ρομπότ
+ *                   ξαναβρίσκει μόνο του τη θέση του (όσο πιο αργά οδηγείς,
+ *                   τόσο πιο δυνατή η διόρθωση· με τέρμα stick μπαίνει με 35%).
+ *   BACK  (πάτα)    αποθηκεύει την ΤΩΡΙΝΗ θέση/κατεύθυνση ως HOME και ενεργοποιεί το κράτημα.
+ *   Για να το σβήσεις: START -> OFF.
+ *
  * ===== ΕΝΑ ΧΕΙΡΙΣΤΗΡΙΟ (SINGLE_GAMEPAD = true): όλα τα υπόλοιπα στο gamepad 1 =====
  *   Αριστερό stick  κίνηση
  *   Δεξί stick      στροφή
  *   LB (κράτα)      αργή κίνηση ακρίβειας
- *   BACK (πάτα)     αποθήκευση τωρινής θέσης ως HOME
- *   START (κράτα)   επιστροφή + κράτημα στο HOME (ίδια θέση, ακόμα κι αν σπρωχτεί)
  *   RB (κράτα)      σημάδεμα στο CELL
  *   RT (κράτα)      βολή από όποιο flywheel είναι αναμμένο
  *   B / A           intake μέσα / έξω (ON/OFF με πάτημα)
  *   Y               flywheel NECTAR ON/OFF
  *   X               flywheel POLLEN ON/OFF
- *   DPAD ↓ / → / ↑  box θέση 0 (κάτω) / 1 (35 cm) / 2 (57 cm)
+ *   DPAD ← / →      τρόπος οδήγησης: ← POV (σαν το ρομπότ) / → FOV (σαν το γήπεδο)
+ *   DPAD ↓ / ↑      box θέση 0 (κάτω) / 2 (πάνω)
+ *   LB + DPAD ↑     box θέση 1 (35 cm)
  *   Σειρά βολής: Y (ή X) -> "target found" -> κράτα RB -> "shoot" -> RT
  *   (το servo intake ΔΕΝ έχει κουμπί σε αυτή τη λειτουργία)
  *
@@ -51,9 +57,10 @@ import org.firstinspires.ftc.teamcode.grobo.subsystems.Drive;
  *   A               intake έξω ON/OFF
  *   X               servo intake ON (ενεργό/κατεβασμένο)
  *   Y               servo intake OFF (ηρεμία)
+ *   DPAD ← / →      τρόπος οδήγησης: ← POV (σαν το ρομπότ) / → FOV (σαν το γήπεδο)
  *
  * GAMEPAD 2 - ΧΕΙΡΙΣΤΗΣ ΜΗΧΑΝΙΣΜΩΝ
- *   DPAD ↓ / → / ↑  box θέση 0 (κάτω) / 1 (35 cm) / 2 (57 cm)
+ *   DPAD ↓ / → / ↑  box θέση 0 (κάτω) / 1 (35 cm) / 2 (70 cm)
  *   LB (κράτα)      box χειροκίνητα πάνω
  *   RB (κράτα)      box χειροκίνητα κάτω
  *   B  (κράτα)      servo shooter NECTAR (σπρώχνει)
@@ -67,11 +74,11 @@ import org.firstinspires.ftc.teamcode.grobo.subsystems.Drive;
 public class GRoboTeleOp extends LinearOpMode {
 
     // Τρέχουσες εντολές servo intake (μοίρες) - εμφανίζονται ΣΥΝΕΧΩΣ στην οθόνη.
-    // Ενημερώνονται κάθε φορά που αλλάζει θέση (INIT/X/Y), όχι από το servo.getPosition().
+    // Ενημερώνονται κάθε φορά που αλλάζει θέση (X/Y), όχι από το servo.getPosition().
     private double intakeServoDeg = INTAKE_SERVO_START_DEG;
 
     @Override
-    public void runOpMode() {
+    public void runOpMode() throws InterruptedException {
         GRobot robot = new GRobot(this);
         robot.vision.setManualExposure();
 
@@ -80,7 +87,6 @@ public class GRoboTeleOp extends LinearOpMode {
             if (gamepad1.dpad_left)  robot.vision.setAlliance(false);
             if (gamepad1.dpad_right) robot.vision.setAlliance(true);
 
-            // RPM συνεχώς, και στο INIT
             telemetry.addData("RPM NECTAR", "%.0f", robot.nectar.currentRpm());
             telemetry.addData("RPM POLLEN", "%.0f", robot.pollen.currentRpm());
             telemetry.addData("Intake servo", "%.0f° (ενεργό %.0f° / ηρεμία %.0f°)",
@@ -92,35 +98,43 @@ public class GRoboTeleOp extends LinearOpMode {
             telemetry.addData("Χειριστήρια", SINGLE_GAMEPAD ? "ΕΝΑ (gamepad 1)" : "ΔΥΟ");
             telemetry.addLine("");
             telemetry.addData("Κάμερα", robot.vision.isAvailable() ? "OK" : "--");
-            telemetry.addData("Turret", robot.turret.status());
             telemetry.addData("Intake", robot.intake.isAvailable() ? "OK" : "--");
             telemetry.addData("Intake servo", robot.intake.hasServo() ? "OK" : "--");
             telemetry.addData("Box", robot.box.isAvailable() ? "OK" : "--");
             telemetry.addData("Nectar", robot.nectar.status());
             telemetry.addData("Pollen", robot.pollen.status());
+            telemetry.addLine("");
+            telemetry.addLine("Μετά το START: START = HOME ON/OFF, BACK = νέο HOME, DPAD ←/→ = POV/FOV");
             telemetry.update();
             sleep(20);
         }
 
+        // ----- RUN: αρχικές καταστάσεις -----
         boolean wasAimed = false;
         boolean lastNectar = false, lastPollen = false;
         boolean lastIntakeB = false, lastIntakeA = false;   // για εναλλαγή ON/OFF του intake
         int intakeState = 0;                                // 0 = OFF, 1 = ΜΕΣΑ, -1 = ΕΞΩ
         boolean lastServoX = false, lastServoY = false;     // για ON/OFF του servo intake
-        boolean intakeServoOn = true;                       // κατάσταση servo intake (ξεκινά ενεργό, 90°)
-        robot.intake.setServoDeg(INTAKE_SERVO_START_DEG);   // στην αρχή του προγράμματος -> 90° (INTAKE_SERVO_START_DEG)
-        intakeServoDeg = INTAKE_SERVO_START_DEG;            // εμφάνιση στην οθόνη: θέση εκκίνησης
+        boolean intakeServoOn = false;                      // ξεκινά σε θέση ηρεμίας (INTAKE_SERVO_START_DEG)
+        robot.intake.setServoDeg(INTAKE_SERVO_START_DEG);
+        intakeServoDeg = INTAKE_SERVO_START_DEG;
+
         boolean targetSpoken = false, aimSpoken = false;
         ElapsedTime sinceTarget = new ElapsedTime();
         int lastBoxPreset = -1;          // για να αλλάζει θέση μόνο στο πάτημα
         boolean boxManual = false;       // κρατάει χειροκίνητα το box
-        robot.drive.setHomeToCurrent();   // η θέση εκκίνησης = αρχικό HOME
-        boolean lastStartBtn = false;
+
+        boolean homeLock = false;        // START = ON/OFF, BACK = νέο HOME + ON
+        boolean lastHomeBtn = false, lastSetHomeBtn = false;
+        boolean lastDpadLeft = false, lastDpadRight = false;   // FOV/POV (DPAD ← POV, → FOV)
+
+        // Η θέση του START είναι το αρχικό HOME (μηδενίζει θέση, γωνία, encoders).
+        robot.drive.resetPose();
+        robot.drive.setHomeToCurrent();
 
         while (opModeIsActive()) {
             robot.vision.update();
             robot.drive.updatePose();   // οδομετρία: μετράει ΚΑΙ όταν σπρώχνουμε το ρομπότ
-            robot.turret.update();      // ΠΑΝΤΑ: το turret κοιτάει το HIVE (κάμερα + γυροσκόπιο)
 
             // ----- RPM: πάντα στην κορυφή της οθόνης -----
             telemetry.addData("RPM NECTAR", "%.0f / %.0f", robot.nectar.currentRpm(), robot.nectar.targetRpm());
@@ -138,14 +152,61 @@ public class GRoboTeleOp extends LinearOpMode {
                 targetSpoken = false;   // το ξαναλέει μόνο αν χαθεί (ή σβήσει το flywheel) για >1 δευτ.
             }
 
-            // ===================== GAMEPAD 1: οδήγηση / σημάδεμα / HOME =====================
-            if (gamepad1.back) robot.drive.setHomeToCurrent();   // BACK = νέα HOME εδώ
-            boolean startHeld = gamepad1.start;
-            boolean homeArrived = false;
-            if (startHeld) {
+            // ===================== HOME: START ON/OFF, BACK νέο HOME =====================
+            boolean homeBtn = gamepad1.start;
+            if (homeBtn && !lastHomeBtn) {
+                homeLock = !homeLock;
+                robot.drive.setHomeOverlay(homeLock);   // overlay: διόρθωση ΠΑΝΩ στην οδήγηση
+                if (homeLock) robot.aim.reset();
+                robot.drive.resetSmoothing();
+                gamepad1.rumble(150);
+                telemetry.speak(homeLock ? "home on" : "home off");
+            }
+            lastHomeBtn = homeBtn;
+
+            boolean setHomeBtn = gamepad1.back;
+            if (setHomeBtn && !lastSetHomeBtn) {
+                robot.drive.setHomeToCurrent();   // τωρινή θέση + γωνία = νέο HOME
+                homeLock = true;                  // και αμέσως κράτημα εδώ
+                robot.drive.setHomeOverlay(true);
                 robot.aim.reset();
-                homeArrived = robot.drive.stepHome();   // επιστροφή/κράτημα στην ΙΔΙΑ θέση
-                if (!lastStartBtn && homeArrived) gamepad1.rumble(200);
+                robot.drive.resetSmoothing();
+                gamepad1.rumble(200);
+                telemetry.speak("home set");
+            }
+            lastSetHomeBtn = setHomeBtn;
+
+            // ===================== ΤΡΟΠΟΣ ΟΔΗΓΗΣΗΣ: DPAD ← POV (robot), DPAD → FOV (field) =====================
+            // FOV: «μπροστά» στο stick = η κατεύθυνση που είχε το ρομπότ στο START (άξονας γηπέδου),
+            //      ό,τι στροφή κι αν έχει πάρει μετά.
+            // POV: «μπροστά» στο stick = όπως κοιτάει τώρα το ρομπότ (όπως πριν).
+            boolean dLeft = gamepad1.dpad_left;
+            boolean dRight = gamepad1.dpad_right;
+            if (dLeft && !lastDpadLeft) {
+                robot.drive.setFieldCentric(false);   // POV
+                robot.drive.resetSmoothing();
+                gamepad1.rumble(120);
+                telemetry.speak("pov");
+            }
+            if (dRight && !lastDpadRight) {
+                robot.drive.setFieldCentric(true);    // FOV
+                robot.drive.resetSmoothing();
+                gamepad1.rumble(120);
+                telemetry.speak("field of view");
+            }
+            lastDpadLeft = dLeft;
+            lastDpadRight = dRight;
+
+            // ===================== GAMEPAD 1: οδήγηση / σημάδεμα / HOME =====================
+            boolean homeArrived = false;
+            if (homeLock) {
+                robot.aim.reset();
+                // ΟΔΗΓΗΣΗ ΚΑΝΟΝΙΚΑ + παράλληλη διόρθωση HOME μέσα στο drive() (overlay).
+                // Αν σε στουκάρουν, το ρομπότ επιστρέφει μόνο του στη θέση του.
+                robot.drive.driveManual(gamepad1, gamepad1.left_bumper);
+                homeArrived = robot.drive.isAtTarget();
+                wasAimed = false;
+                aimSpoken = false;
             } else if (gamepad1.right_bumper) {
                 boolean aimed = robot.aim.step(Drive.deadzone(gamepad1.left_stick_x));
                 if (aimed && !wasAimed) gamepad1.rumble(300);
@@ -158,10 +219,14 @@ public class GRoboTeleOp extends LinearOpMode {
                 wasAimed = false;
                 aimSpoken = false;
             }
-            lastStartBtn = startHeld;
-            if (startHeld) telemetry.addLine(homeArrived ? ">>> HOME <<<" : "ΕΠΙΣΤΡΟΦΗ ΣΤΟ HOME...");
-            telemetry.addData("HOME απόσταση", "%.1f cm", robot.drive.homeDistCm());
+            if (homeLock) telemetry.addLine(homeArrived ? ">>> HOME <<<" : "ΕΠΙΣΤΡΟΦΗ ΣΤΟ HOME...");
+            telemetry.addData("HOME", "%s  απόσταση %.1f cm, γωνία %.1f°  [%s]",
+                    homeLock ? "ON" : "OFF", robot.drive.homeDistCm(), robot.drive.homeHeadingErrDeg(),
+                    robot.drive.poseDebug());
+            telemetry.addData("Θέση x/y", "%.1f / %.1f cm", robot.drive.xCm(), robot.drive.yCm());
             telemetry.addData("Ακρίβεια (LB)", gamepad1.left_bumper ? "ON - αργά" : "OFF");
+            telemetry.addData("Οδήγηση", "%s  (DPAD ← POV · → FOV)",
+                    robot.drive.isFieldCentric() ? "FOV - γήπεδο" : "POV - ρομπότ");
 
             // ===================== ΜΗΧΑΝΙΣΜΟΙ =====================
             // Intake: ΠΑΝΤΑ από το gamepad 1 - εναλλαγή ON/OFF (B = μέσα, A = έξω)
@@ -183,12 +248,12 @@ public class GRoboTeleOp extends LinearOpMode {
                 if (btnX && !lastServoX) {
                     intakeServoOn = true;
                     robot.intake.servoActive();
-                    intakeServoDeg = INTAKE_SERVO_ACTIVE_DEG;   // ενημέρωση εμφάνισης
+                    intakeServoDeg = INTAKE_SERVO_ACTIVE_DEG;
                 }
                 if (btnY && !lastServoY) {
                     intakeServoOn = false;
                     robot.intake.servoRest();
-                    intakeServoDeg = INTAKE_SERVO_REST_DEG;     // ενημέρωση εμφάνισης
+                    intakeServoDeg = INTAKE_SERVO_REST_DEG;
                 }
                 lastServoX = btnX;
                 lastServoY = btnY;
@@ -199,8 +264,8 @@ public class GRoboTeleOp extends LinearOpMode {
             int boxPreset = -1;                  // 0/1/2 = θέση box, -1 = καμία
             if (SINGLE_GAMEPAD) {
                 if (gamepad1.dpad_down)  boxPreset = 0;   // κάτω
-                if (gamepad1.dpad_right) boxPreset = 1;   // 35 cm
-                if (gamepad1.dpad_up)    boxPreset = 2;   // 57 cm
+                if (gamepad1.dpad_up)    boxPreset = gamepad1.left_bumper ? 1 : 2;   // ↑ πάνω, LB+↑ μέση (35 cm)
+                // (το DPAD → στο single mode είναι πλέον FOV — δες πιο πάνω)
                 toggleNectar = gamepad1.y;
                 togglePollen = gamepad1.x;
                 boolean rt   = gamepad1.right_trigger > 0.5;
@@ -209,7 +274,7 @@ public class GRoboTeleOp extends LinearOpMode {
             } else {
                 if (gamepad2.dpad_down)  boxPreset = 0;   // κάτω
                 if (gamepad2.dpad_right) boxPreset = 1;   // 35 cm
-                if (gamepad2.dpad_up)    boxPreset = 2;   // 57 cm
+                if (gamepad2.dpad_up)    boxPreset = 2;   // 66.5 cm
                 toggleNectar = gamepad2.y;
                 togglePollen = gamepad2.x;
                 fireNectar   = false;   // η βολή στο gamepad 2 γίνεται χειροκίνητα (B/A servo, LT/RT flower)
@@ -221,7 +286,7 @@ public class GRoboTeleOp extends LinearOpMode {
             else if (intakeOut) robot.intake.out();
             else                robot.intake.stop();
 
-            // Box: θέσεις με πάτημα (0 = κάτω, 1 = 35 cm) / 2 (57 cm))
+            // Box: θέσεις με πάτημα (0 = κάτω, 1 = 35 cm, 2 = 66.5 cm)
             if (boxPreset >= 0 && boxPreset != lastBoxPreset) {
                 robot.box.goToPreset(boxPreset);
                 boxManual = false;
@@ -248,21 +313,24 @@ public class GRoboTeleOp extends LinearOpMode {
             lastNectar = toggleNectar;
             lastPollen = togglePollen;
 
-            // Βολή (όσο κρατάς το κουμπί)
+            // Βολή: όσο κρατάς RT (single) / μηδενίζει τα αυτόματα και μετά υπερισχύουν τα χειροκίνητα (two)
             boolean firingNectar = robot.nectar.fire(fireNectar);
             boolean firingPollen = robot.pollen.fire(firePollen);
 
-            // ===================== ΧΕΙΡΙΣΚΙΝΗΤΑ SERVO (gamepad 2) =====================
-            // Μπαίνουν ΜΕΤΑ τη βολή, ώστε να υπερισχύουν όσο κρατάς το κουμπί
-            boolean manualPushNectar   = gamepad2.b;                    // servo shooter NECTAR
-            boolean manualPushPollen   = gamepad2.a;                    // servo shooter POLLEN
-            boolean manualFlowerNectar = gamepad2.left_trigger  > 0.5;  // flower NECTAR
-            boolean manualFlowerPollen = gamepad2.right_trigger > 0.5;  // flower POLLEN
+            // ===================== ΧΕΙΡΟΚΙΝΗΤΑ SERVO (gamepad 2, μόνο two-gamepad) =====================
+            boolean manualPushNectar = false, manualPushPollen = false;
+            boolean manualFlowerNectar = false, manualFlowerPollen = false;
+            if (!SINGLE_GAMEPAD) {
+                manualPushNectar   = gamepad2.b;                    // servo shooter NECTAR
+                manualPushPollen   = gamepad2.a;                    // servo shooter POLLEN
+                manualFlowerNectar = gamepad2.left_trigger  > 0.5;  // flower NECTAR
+                manualFlowerPollen = gamepad2.right_trigger > 0.5;  // flower POLLEN
 
-            if (manualPushNectar)   robot.nectar.pushServo(true);
-            if (manualPushPollen)   robot.pollen.pushServo(true);
-            if (manualFlowerNectar) robot.nectar.runFlower();
-            if (manualFlowerPollen) robot.pollen.runFlower();
+                if (manualPushNectar)   robot.nectar.pushServo(true);
+                if (manualPushPollen)   robot.pollen.pushServo(true);
+                if (manualFlowerNectar) robot.nectar.runFlower();
+                if (manualFlowerPollen) robot.pollen.runFlower();
+            }
 
             // ===================== ΟΘΟΝΗ =====================
             telemetry.addData("Intake", intakeIn ? "ΜΕΣΑ" : intakeOut ? "ΕΞΩ" : "OFF");
@@ -285,12 +353,12 @@ public class GRoboTeleOp extends LinearOpMode {
                     robot.pollen.isReady() ? "ΕΤΟΙΜΟΣ" : "",
                     firingPollen ? " ΒΟΛΗ" : "");
             telemetry.addData("Γωνία", "%.1f°", robot.drive.heading());
-            telemetry.addData("Θέση x/y", "%.1f / %.1f cm", robot.drive.xCm(), robot.drive.yCm());
-            telemetry.addData("Turret", robot.turret.status());
+            telemetry.addData("Συμμαχία", robot.vision.isRed() ? "ΚΟΚΚΙΝΗ" : "ΜΠΛΕ");
+            telemetry.addData("Κάμερα", robot.vision.isAvailable() ? "OK" : "--");
             telemetry.update();
-        }   // <-- κλείνει το while (opModeIsActive())
+        }
 
         robot.stopAll();
         robot.vision.close();
-    }       // <-- κλείνει το runOpMode()
-}           // <-- κλείνει η class
+    }
+}
