@@ -17,8 +17,8 @@ import com.qualcomm.robotcore.hardware.Servo;
  *   isReady()           έφτασε στις στροφές;
  *   fire(true/false)    true: flower τροφοδοτεί + servo σπρώχνει
  *                       false: flower σταματά + servo σε ηρεμία
- *   pushServo(true)     χειροκίνητα: μόνο το servo σπρώχνει
- *   runFlower()         χειροκίνητα: μόνο το flower γυρνά
+ *   pushServo(true)     χειροκίνητα: μόνο το servo σπρώχνει (ΜΟΝΟ αν είναι έτοιμος)
+ *   runFlower()         χειροκίνητα: μόνο το flower γυρνά (ΜΟΝΟ αν είναι έτοιμος)
  */
 public class Shooter {
 
@@ -121,13 +121,25 @@ public class Shooter {
         if (pusher != null) pusher.setPosition(position);
     }
 
-    /** Χειροκίνητα: σπρώχνει το servo (true) χωρίς να περιμένει flywheel. Η fire(false) το γυρνά σε ηρεμία. */
-    public void pushServo(boolean on) {
-        if (pusher != null) pusher.setPosition(on ? servoPush : servoRest);
+    /**
+     * Χειροκίνητα: σπρώχνει το servo (on = true) ΜΟΝΟ αν το flywheel έχει φτάσει στις στροφές
+     * (όταν FIRE_ONLY_WHEN_READY = true). Η fire(false) το γυρνά σε ηρεμία.
+     * Επιστρέφει αν όντως έσπρωξε.
+     */
+    public boolean pushServo(boolean on) {
+        boolean allowed = on && (!FIRE_ONLY_WHEN_READY || isReady());
+        if (pusher != null) pusher.setPosition(allowed ? servoPush : servoRest);
+        return allowed;
     }
 
-    /** Χειροκίνητα: γυρνά το flower στην ισχύ του. Η fire(false) το σταματά. */
-    public void runFlower() {
-        if (flower != null) flower.setPower(flowerPower);
+    /**
+     * Χειροκίνητα: γυρνά το flower ΜΟΝΟ αν το flywheel έχει φτάσει στις στροφές
+     * (όταν FIRE_ONLY_WHEN_READY = true). Η fire(false) το σταματά.
+     * Επιστρέφει αν όντως γύρισε.
+     */
+    public boolean runFlower() {
+        boolean allowed = !FIRE_ONLY_WHEN_READY || isReady();
+        if (flower != null) flower.setPower(allowed ? flowerPower : 0);
+        return allowed;
     }
 }
