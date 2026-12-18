@@ -226,3 +226,15 @@ Test the robot with the drive wheels clear of the floor when checking motor dire
 ## License
 
 This project is released under the MIT License. See [LICENSE](LICENSE) for the full text.
+
+
+## Development history
+
+The repository includes a lightweight FTC development-history system:
+
+- [CHANGELOG](CHANGELOG.md) — meaningful code changes, reasons, fixes and releases.
+- [Testing Log](docs/TESTING_LOG.md) — Android Studio build results and physical robot test results.
+- [Robot Configuration](docs/ROBOT_CONFIGURATION.md) — hardware names, architecture and calibration reference.
+- [Code Change Workflow](docs/CHANGE_WORKFLOW.md) — the recommended process for editing in Android Studio and uploading through GitHub.
+
+For every meaningful change, use a descriptive commit message and update the changelog. Record physical tests separately; a successful build does not prove that the robot behavior is correct.
