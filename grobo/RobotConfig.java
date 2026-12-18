@@ -220,7 +220,9 @@ public final class RobotConfig {
     public static final double BOX_TOL_CM = 0.8;
 
     // ===================== SHOOTERS (κοινά) =====================
-    public static final double FLYWHEEL_TICKS_PER_REV = 1120.0;  // PRIN 28
+       // Ticks ανά στροφή του ΑΞΟΝΑ του flywheel. Το FLYWHEEL_F=11.7 βγήκε με 28 (6000 RPM = 2800 ticks/s),
+    // όπως και το RPM Tester. Αν αλλάξεις κινητήρα/γρανάζια, ξανατρέξε το RPM Tester και άλλαξε ΚΑΙ τα δύο.
+    public static final double FLYWHEEL_TICKS_PER_REV = 28.0;
     public static final double  FLYWHEEL_RPM_TOL       = 100;  // "έτοιμος" = ±100 RPM
     // Βάλτε τις τιμές που έβγαλε το "RPM - RPM Tester"
     public static final double  FLYWHEEL_F = 11.7;
