@@ -1,4 +1,4 @@
-# GRoboDivers FTC — Changelog
+# GRoboTeam FTC — Changelog
 
 This file records meaningful changes to the robot code. Newest entries go first.
 
