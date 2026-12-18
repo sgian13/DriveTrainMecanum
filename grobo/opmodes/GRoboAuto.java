@@ -1,3 +1,4 @@
+// DriveTrainMecanum-main(3)/DriveTrainMecanum-main/grobo/opmodes/GRoboAuto.java
 package org.firstinspires.ftc.teamcode.grobo.opmodes;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
@@ -25,7 +26,7 @@ public class GRoboAuto extends LinearOpMode {
         robot.drive.driveCm(60);       // 60 cm μπροστά
         robot.drive.turnDeg(90);       // 90° αριστερά
         robot.drive.driveCm(30);       // 30 cm μπροστά
-        robot.drive.turnToHeading(0);  // ξανά στην αρχική κατεύθυνση
+        robot.drive.turnToHeading(0);  // ξανά στην αρχή κατεύθυνση
         robot.drive.driveCm(-90);      // 90 cm πίσω
 
         robot.drive.stop();
