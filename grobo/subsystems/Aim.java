@@ -31,7 +31,6 @@ public class Aim {
         cmdForward = 0;
         cmdTurn = 0;
         cmdStrafe = 0;
-        vision.resetTracking();
         loopTimer.reset();
     }
 
