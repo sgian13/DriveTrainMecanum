@@ -119,10 +119,13 @@ public class Vision {
     public void setManualExposure() {
         if (!available || !USE_MANUAL_EXPOSURE) return;
 
+        ElapsedTime wait = new ElapsedTime();
         while (!opMode.isStopRequested()
                 && portal.getCameraState() != VisionPortal.CameraState.STREAMING) {
+            if (wait.seconds() > 5.0) return;   // η κάμερα δεν ξεκίνησε, συνέχισε χωρίς έκθεση
             opMode.sleep(20);
         }
+
         if (opMode.isStopRequested()) return;
 
         try {
