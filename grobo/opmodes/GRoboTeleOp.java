@@ -1,3 +1,4 @@
+// DriveTrainMecanum-main(3)/DriveTrainMecanum-main/grobo/opmodes/GRoboTeleOp.java
 package org.firstinspires.ftc.teamcode.grobo.opmodes;
 
 import static org.firstinspires.ftc.teamcode.grobo.RobotConfig.INTAKE_SERVO_ACTIVE_DEG;
@@ -21,7 +22,7 @@ import org.firstinspires.ftc.teamcode.grobo.subsystems.Drive;
  *                  "shoot"        = σημαδεμένο, έτοιμο για βολή
  *
  * Τα RPM των flywheels εμφανίζονται ΣΥΝΕΧΩΣ στην κορυφή της οθόνης
- * (και στο INIT και στο RUN), ακόμα κι όταν τα flywheels είναι σβηστά.
+ * (και στο INIT και στο RUN), ακόμα κι όταν τα flywheels είναι σβήστρα.
  *
  * ===== HOME (επιστροφή στην ίδια θέση) — ΠΑΡΑΛΛΗΛΑ με την οδήγηση =====
  *   START (πάτα)    ON/OFF κράτημα HOME. Όταν είναι ON, η οδήγηση ΔΕΝ κλείνει:
@@ -35,9 +36,9 @@ import org.firstinspires.ftc.teamcode.grobo.subsystems.Drive;
  * ===== ΕΝΑ ΧΕΙΡΙΣΤΗΡΙΟ (SINGLE_GAMEPAD = true): όλα τα υπόλοιπα στο gamepad 1 =====
  *   Αριστερό stick  κίνηση
  *   Δεξί stick      στροφή
- *   LB (κράτα)      αργή κίνηση ακρίβειας
+ *   LB (κράτα)      αργή κίνηση ακρίβεια
  *   RB (κράτα)      σημάδεμα στο CELL
- *   RT (κράτα)      βολή από όποιο flywheel είναι αναμμένο
+ *   RT (κράτα)      βολή από όπω flywheel είναι αναμμένο
  *   B / A           intake μέσα / έξω (ON/OFF με πάτημα)
  *   Y               flywheel NECTAR ON/OFF
  *   X               flywheel POLLEN ON/OFF
@@ -49,9 +50,9 @@ import org.firstinspires.ftc.teamcode.grobo.subsystems.Drive;
  *
  * ===== ΔΥΟ ΧΕΙΡΙΣΤΗΡΙΑ (SINGLE_GAMEPAD = false) =====
  * GAMEPAD 1 - ΟΔΗΓΟΣ
- *   Αριστερό stick  κίνηση
+ *   Αριστός stick  κίνηση
  *   Δεξί stick      στροφή
- *   LB (κράτα)      αργή κίνηση ακρίβειας
+ *   LB (κράτα)      αργή κίνηση ακρίβεια
  *   RB (κράτα)      σημάδεμα στο CELL (δόνηση όταν σημαδέψει)
  *   B               intake μέσα ON/OFF
  *   A               intake έξω ON/OFF
@@ -60,7 +61,7 @@ import org.firstinspires.ftc.teamcode.grobo.subsystems.Drive;
  *   DPAD ← / →      τρόπος οδήγησης: ← POV (σαν το ρομπότ) / → FOV (σαν το γήπεδο)
  *
  * GAMEPAD 2 - ΧΕΙΡΙΣΤΗΣ ΜΗΧΑΝΙΣΜΩΝ
- *   DPAD ↓ / → / ↑  box θέση 0 (κάτω) / 1 (35 cm) / 2 (70 cm)
+ *   DPAD ↓ / → / ↑  box θέση 0 (κάτω) / 1 (35 cm) / 2 (66.5 cm)
  *   LB (κράτα)      box χειροκίνητα πάνω
  *   RB (κράτα)      box χειροκίνητα κάτω
  *   B  (κράτα)      servo shooter NECTAR (σπρώχνει)
@@ -149,7 +150,7 @@ public class GRoboTeleOp extends LinearOpMode {
                 sinceTarget.reset();
                 if (!targetSpoken) { telemetry.speak("target found"); targetSpoken = true; }
             } else if (sinceTarget.seconds() > 1.0) {
-                targetSpoken = false;   // το ξαναλέει μόνο αν χαθεί (ή σβήσει το flywheel) για >1 δευτ.
+                targetSpoken = false;   // το ξαναλέι μόνο αν χαθεί (ή σβήσει το flywheel) για >1 δευτ.
             }
 
             // ===================== HOME: START ON/OFF, BACK νέο HOME =====================
@@ -313,7 +314,7 @@ public class GRoboTeleOp extends LinearOpMode {
             lastNectar = toggleNectar;
             lastPollen = togglePollen;
 
-            // Βολή: όσο κρατάς RT (single) / μηδενίζει τα αυτόματα και μετά υπερισχύουν τα χειροκίνητα (two)
+            // Βολή: όσο κρατάς RT (single) / μηδενίζεις τα αυτόματα και μετά υπερισχύουν τα χειροκίνητα (two)
             boolean firingNectar = robot.nectar.fire(fireNectar);
             boolean firingPollen = robot.pollen.fire(firePollen);
 
@@ -332,7 +333,7 @@ public class GRoboTeleOp extends LinearOpMode {
                 if (manualFlowerPollen) robot.pollen.runFlower();
             }
 
-            // ===================== ΟΘΟΝΗ =====================
+            // ===================== ΧΡΩΜΑΤΟΦΟΡΟ =====================
             telemetry.addData("Intake", intakeIn ? "ΜΕΣΑ" : intakeOut ? "ΕΞΩ" : "OFF");
             telemetry.addData("Servo intake", intakeServoOn ? "ON" : "OFF");
             telemetry.addData("Box", robot.box.status());
