@@ -52,7 +52,7 @@ public class Box {
         targetPreset = index;
     }
 
-      public void goToCm(double cm) {
+    public void goToCm(double cm) {
         if (motor == null) return;
         cm = Math.max(BOX_POS_CM[0], Math.min(BOX_POS_CM[BOX_POS_CM.length - 1], cm));   // όχι πέρα από τα όρια
         targetPreset = -1;
