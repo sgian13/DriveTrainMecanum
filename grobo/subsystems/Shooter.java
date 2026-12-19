@@ -48,7 +48,7 @@ public class Shooter {
                     : DcMotorSimple.Direction.REVERSE);
             flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
             flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-            flywheel.setVelocityPIDFCoefficients(FLYWHEEL_P, 0, 0, FLYWHEEL_F);
+            //flywheel.setVelocityPIDFCoefficients(FLYWHEEL_P, 0, 0, FLYWHEEL_F);
         }
 
         flower = opMode.hardwareMap.tryGet(DcMotor.class, flowerName);
@@ -73,6 +73,9 @@ public class Shooter {
 
     // ---------------------------------------------------------------- flywheel
 
+    public double getRawVelocity() {
+        return flywheel == null ? 0 : flywheel.getVelocity();
+    }
     public void spinUp() {
         running = true;
         if (flywheel != null) flywheel.setVelocity(rpm / 60.0 * FLYWHEEL_TICKS_PER_REV);
