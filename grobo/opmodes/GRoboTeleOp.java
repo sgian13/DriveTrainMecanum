@@ -357,6 +357,8 @@ public class GRoboTeleOp extends LinearOpMode {
                         robot.nectar.isRunning() ? "ON " : "OFF",
                         robot.nectar.isReady() ? "ΕΤΟΙΜΟΣ" : "",
                         firingNectar ? " ΒΟΛΗ" : "");
+                telemetry.addData("Nectar ticks/s",
+                        robot.nectar.getRawVelocity());
                 telemetry.addData("POLLEN", "%s %s%s",
                         robot.pollen.isRunning() ? "ON " : "OFF",
                         robot.pollen.isReady() ? "ΕΤΟΙΜΟΣ" : "",
