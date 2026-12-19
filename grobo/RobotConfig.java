@@ -220,18 +220,18 @@ public final class RobotConfig {
     public static final double BOX_TOL_CM = 0.8;
 
     // ===================== SHOOTERS (κοινά) =====================
-       // Ticks ανά στροφή του ΑΞΟΝΑ του flywheel. Το FLYWHEEL_F=11.7 βγήκε με 28 (6000 RPM = 2800 ticks/s),
+    // Ticks ανά στροφή του ΑΞΟΝΑ του flywheel. Το FLYWHEEL_F=11.7 βγήκε με 28 (6000 RPM = 2800 ticks/s),
     // όπως και το RPM Tester. Αν αλλάξεις κινητήρα/γρανάζια, ξανατρέξε το RPM Tester και άλλαξε ΚΑΙ τα δύο.
     public static final double FLYWHEEL_TICKS_PER_REV = 28.0;
     public static final double  FLYWHEEL_RPM_TOL       = 100;  // "έτοιμος" = ±100 RPM
     // Βάλτε τις τιμές που έβγαλε το "RPM - RPM Tester"
-    public static final double  FLYWHEEL_F = 11.7;
+    public static final double  FLYWHEEL_F = 13.7;
     public static final double  FLYWHEEL_P = 1.2;
     // Η βολή γίνεται μόνο όταν το flywheel έχει φτάσει στις στροφές
     public static final boolean FIRE_ONLY_WHEN_READY = true;
 
     // ===================== SHOOTER NECTAR =====================
-    public static final double  NECTAR_RPM               = 2700;
+    public static final double  NECTAR_RPM               = 5600;
     public static final boolean NECTAR_FLYWHEEL_REVERSED = false;
     public static final double  NECTAR_FLOWER_POWER      = 1.0;
     public static final boolean NECTAR_FLOWER_REVERSED   = false;
@@ -239,7 +239,7 @@ public final class RobotConfig {
     public static final double  NECTAR_SERVO_PUSH        = 0.5;   // θέση που σπρώχνει (0..1)
 
     // ===================== SHOOTER POLLEN =====================
-    public static final double  POLLEN_RPM               = 2700;
+    public static final double  POLLEN_RPM               = 5600;
     public static final boolean POLLEN_FLYWHEEL_REVERSED = false;
     public static final double  POLLEN_FLOWER_POWER      = 1.0;
     public static final boolean POLLEN_FLOWER_REVERSED   = false;
